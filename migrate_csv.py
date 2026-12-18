@@ -1,6 +1,7 @@
 
 import csv
 import sqlite3
+from database import initialize_database
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -12,6 +13,7 @@ def migrate_products():
     if not CSV_FILE.exists():
         raise FileNotFoundError("data/products.csv was not found.")
 
+    initialize_database()
     connection = sqlite3.connect(DB_FILE)
     connection.execute("PRAGMA foreign_keys = ON")
 
