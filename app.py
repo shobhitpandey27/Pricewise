@@ -20,11 +20,19 @@ st.markdown("""
 
 from retailers import RETAILERS
 
-def get_api_key():
+def get_provider_credentials():
+    """Prefer SearchApi; keep SerpApi as a supported fallback."""
     try:
-        return st.secrets.get("SERPAPI_API_KEY", "") or os.getenv("SERPAPI_API_KEY", "")
+        searchapi_key = st.secrets.get("SEARCHAPI_API_KEY", "") or os.getenv("SEARCHAPI_API_KEY", "")
+        serpapi_key = st.secrets.get("SERPAPI_API_KEY", "") or os.getenv("SERPAPI_API_KEY", "")
     except Exception:
-        return os.getenv("SERPAPI_API_KEY", "")
+        searchapi_key = os.getenv("SEARCHAPI_API_KEY", "")
+        serpapi_key = os.getenv("SERPAPI_API_KEY", "")
+    if searchapi_key:
+        return "searchapi", searchapi_key
+    if serpapi_key:
+        return "serpapi", serpapi_key
+    return "", ""
 
 def numeric_price(item):
     value = item.get("extracted_price")
@@ -38,9 +46,10 @@ def numeric_price(item):
         return None
 
 @st.cache_data(ttl=600, show_spinner=False)
-def fetch_shopping_results(query, api_key):
+def fetch_shopping_results(query, api_key, provider):
+    endpoint = "https://www.searchapi.io/api/v1/search" if provider == "searchapi" else "https://serpapi.com/search.json"
     response = requests.get(
-        "https://serpapi.com/search.json",
+        endpoint,
         params={"engine": "google_shopping", "q": query, "gl": "in", "hl": "en", "api_key": api_key},
         timeout=25,
     )
@@ -83,13 +92,13 @@ if query.strip():
     st.caption("These links open each retailer's own search. Confirm final price, stock and delivery on the seller's website.")
 
     if search_clicked:
-        api_key = get_api_key()
+        provider, api_key = get_provider_credentials()
         if not api_key:
-            st.warning("Automatic combined prices are not connected yet. Add SERPAPI_API_KEY in Streamlit app Secrets to fetch Google Shopping results here. Retailer search links work without a key. No demo prices are presented as live.")
+            st.warning("Automatic combined prices are not connected yet. Add SEARCHAPI_API_KEY in Streamlit app Secrets (recommended), or SERPAPI_API_KEY as an alternative. Retailer search links work without a key. No demo prices are presented as live.")
         else:
             with st.spinner("Searching shopping results..."):
                 try:
-                    results = fetch_shopping_results(query.strip(), api_key)
+                    results = fetch_shopping_results(query.strip(), api_key, provider)
                     if not results:
                         st.info("No results returned. Try another product name.")
                     else:
@@ -118,7 +127,7 @@ else:
     st.info("Enter a product name to create retailer search links and, once configured, compare returned shopping offers.")
 
 with st.expander("How coverage works"):
-    st.write("PriceWise searches free-text queries instead of relying on a fixed catalogue. Retailer links are search shortcuts. Consolidated prices currently use SerpApi's Google Shopping results when configured. No service can guarantee every listing on every shopping app: coverage depends on retailer access, provider indexing, location and product availability. Direct retailer APIs and approved feeds can be added individually.")
+    st.write("PriceWise searches free-text queries instead of relying on a fixed catalogue. Retailer links are search shortcuts. Consolidated prices currently use SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. No service can guarantee every listing on every shopping app: coverage depends on retailer access, provider indexing, location and product availability. Direct retailer APIs and approved feeds can be added individually.")
 
 st.markdown("---")
 st.caption("PriceWise · Product search foundation · India")
