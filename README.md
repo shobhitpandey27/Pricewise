@@ -6,7 +6,7 @@ PriceWise is a Streamlit shopping-search and price-comparison project for India.
 
 - Accepts searches for products from any category.
 - Builds direct search links for Indian marketplaces and specialist retailers.
-- Retrieves consolidated Google Shopping results through SerpApi when configured.
+- Retrieves consolidated Google Shopping results through SearchApi (recommended) or SerpApi when configured.
 - Sorts returned offers with numeric prices first and highlights the lowest returned price.
 - Shows seller links when the provider supplies them.
 - Does not invent prices or present the old CSV demo catalogue as live inventory.
@@ -17,17 +17,17 @@ No single public integration can guarantee every product and every listing on ev
 
 ## Enable consolidated shopping results
 
-1. Create a SerpApi account and review its current pricing, usage limits and terms at https://serpapi.com/.
-2. Obtain an API key.
+1. Create a SearchApi account at https://www.searchapi.io/ and review its current limits and pricing. Its Google Shopping page currently advertises 100 free requests with no credit card: https://www.searchapi.io/google-shopping.
+2. Copy your SearchApi API key from your account dashboard.
 3. In Streamlit Community Cloud, open the app's Settings → Secrets and add:
 
-   SERPAPI_API_KEY = "your_api_key_here"
+   SEARCHAPI_API_KEY = "your_api_key_here"
 
-4. Save and reboot the app.
+4. Save and reboot the app. SearchApi is preferred automatically if both provider keys are configured; SerpApi remains supported as a fallback.
 
-For local testing, set the SERPAPI_API_KEY environment variable before running Streamlit. Do not commit API keys to GitHub.
+For local testing, set the SEARCHAPI_API_KEY environment variable before running Streamlit. Do not commit API keys to GitHub.
 
-Without this key, retailer search links still work, but automatic consolidated prices are unavailable.
+Without either key, retailer search links still work, but automatic consolidated prices are unavailable.
 
 ## Run locally
 
