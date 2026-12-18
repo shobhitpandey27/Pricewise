@@ -1,0 +1,25 @@
+
+name: Test PriceWise Database Migration
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run CSV migration
+        run: python migrate_csv.py
+
+      - name: Verify database records
+        run: |
+          python -c "import sqlite3; c=sqlite3.connect('data/pricewise.db'); print('Products:', c.execute('SELECT COUNT(*) FROM products').fetchone()[0]); print('Offers:', c.execute('SELECT COUNT(*) FROM offers').fetchone()[0]); print('Price history:', c.execute('SELECT COUNT(*) FROM price_history').fetchone()[0]); c.close()"
