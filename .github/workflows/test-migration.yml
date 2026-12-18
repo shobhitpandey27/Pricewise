@@ -2,7 +2,9 @@
 name: Test PriceWise Database Migration
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - development
 
 jobs:
   migrate:
