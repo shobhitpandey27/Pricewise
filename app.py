@@ -18,36 +18,7 @@ st.markdown("""
 <div class="hero"><h1>🛍️ PriceWise</h1><p>Search products across shopping websites and compare available offers.</p></div>
 """, unsafe_allow_html=True)
 
-RETAILERS = [
-    ("Amazon India", "https://www.amazon.in/s?k={q}", "Marketplace"),
-    ("Flipkart", "https://www.flipkart.com/search?q={q}", "Marketplace"),
-    ("Meesho", "https://www.meesho.com/search?q={q}", "Marketplace"),
-    ("Snapdeal", "https://www.snapdeal.com/search?keyword={q}", "Marketplace"),
-    ("Myntra", "https://www.myntra.com/{q}", "Fashion"),
-    ("AJIO", "https://www.ajio.com/search/?text={q}", "Fashion"),
-    ("Tata CLiQ", "https://www.tatacliq.com/search/?searchCategory=all&text={q}", "Marketplace"),
-    ("Nykaa", "https://www.nykaa.com/search/result/?q={q}", "Beauty"),
-    ("Purplle", "https://www.purplle.com/search?q={q}", "Beauty"),
-    ("Croma", "https://www.croma.com/searchB?q={q}", "Electronics"),
-    ("Reliance Digital", "https://www.reliancedigital.in/search?q={q}", "Electronics"),
-    ("Vijay Sales", "https://www.vijaysales.com/search/{q}", "Electronics"),
-    ("JioMart", "https://www.jiomart.com/search/{q}", "Grocery"),
-    ("BigBasket", "https://www.bigbasket.com/ps/?q={q}", "Grocery"),
-    ("Blinkit", "https://blinkit.com/s/?q={q}", "Quick commerce"),
-    ("Zepto", "https://www.zepto.com/search?query={q}", "Quick commerce"),
-    ("DMart Ready", "https://www.dmart.in/search?searchTerm={q}", "Grocery"),
-    ("Decathlon", "https://www.decathlon.in/search?query={q}", "Sports"),
-    ("FirstCry", "https://www.firstcry.com/search?query={q}", "Baby & kids"),
-    ("Pepperfry", "https://www.pepperfry.com/site_product/search?q={q}", "Home"),
-    ("Wakefit", "https://www.wakefit.co/search?q={q}", "Home"),
-    ("Lenskart", "https://www.lenskart.com/search?q={q}", "Eyewear"),
-    ("IndiaMART", "https://dir.indiamart.com/search.mp?ss={q}", "B2B"),
-    ("Moglix", "https://www.moglix.com/search?query={q}", "Industrial"),
-    ("IndustryBuying", "https://www.industrybuying.com/search/?q={q}", "Industrial"),
-    ("Bookswagon", "https://www.bookswagon.com/search-books/{q}", "Books"),
-    ("Crossword", "https://www.crossword.in/search?q={q}", "Books"),
-    ("Google Shopping", "https://www.google.com/search?tbm=shop&q={q}", "Shopping search"),
-]
+from retailers import RETAILERS
 
 def get_api_key():
     try:
