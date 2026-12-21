@@ -99,42 +99,6 @@ def show_product_cards(items, key_prefix):
 
 provider, api_key = get_provider_credentials()
 
-# Homepage discovery: use real returned shopping listings when the provider is configured.
-st.subheader("Explore products")
-st.caption("A starting point for discovering products across shopping websites.")
-
-if api_key:
-    with st.spinner("Loading featured shopping products..."):
-        try:
-            featured = fetch_shopping_results("popular products India", api_key, provider)
-            if featured:
-                show_product_cards(featured[:6], "featured")
-                st.caption("Featured listings are returned by the connected shopping search provider. Prices and stock may change; verify them on the seller's website.")
-            else:
-                st.info("No featured listings were returned right now. Try searching for a product below.")
-        except (requests.RequestException, ValueError, RuntimeError) as exc:
-            st.warning("Featured products could not be loaded right now. You can still use product search below.")
-else:
-    quick_searches = [
-        ("📱", "Smartphones", "smartphones"),
-        ("💻", "Laptops", "laptops"),
-        ("🎧", "Headphones", "headphones"),
-        ("👟", "Shoes", "shoes"),
-        ("🏠", "Home appliances", "home appliances"),
-        ("⌚", "Smartwatches", "smartwatches"),
-    ]
-    cols = st.columns(3)
-    for i, (emoji, label, term) in enumerate(quick_searches):
-        with cols[i % 3]:
-            with st.container(border=True):
-                st.markdown("## " + emoji)
-                st.markdown("**" + label + "**")
-                if st.button("Explore " + label, key="quick_" + term, use_container_width=True):
-                    st.session_state["pricewise_query"] = term
-                    st.rerun()
-    st.info("Connect your SearchApi or SerpApi key in Streamlit Secrets to show live featured product listings here. These category shortcuts work without an API key.")
-
-st.markdown("---")
 st.subheader("Search and compare prices")
 with st.form("product_search_form"):
     query = st.text_input(
@@ -180,6 +144,43 @@ if query.strip():
                     st.error("Shopping provider request failed: {}".format(exc))
                 except (ValueError, RuntimeError) as exc:
                     st.error("Shopping search failed: {}".format(exc))
+
+
+# Homepage discovery: use real returned shopping listings when the provider is configured.
+st.subheader("Explore products")
+st.caption("A starting point for discovering products across shopping websites.")
+
+if api_key:
+    with st.spinner("Loading featured shopping products..."):
+        try:
+            featured = fetch_shopping_results("popular products India", api_key, provider)
+            if featured:
+                show_product_cards(featured[:6], "featured")
+                st.caption("Featured listings are returned by the connected shopping search provider. Prices and stock may change; verify them on the seller's website.")
+            else:
+                st.info("No featured listings were returned right now. Try searching for a product above.")
+        except (requests.RequestException, ValueError, RuntimeError) as exc:
+            st.warning("Featured products could not be loaded right now. You can still use product search below.")
+else:
+    quick_searches = [
+        ("📱", "Smartphones", "smartphones"),
+        ("💻", "Laptops", "laptops"),
+        ("🎧", "Headphones", "headphones"),
+        ("👟", "Shoes", "shoes"),
+        ("🏠", "Home appliances", "home appliances"),
+        ("⌚", "Smartwatches", "smartwatches"),
+    ]
+    cols = st.columns(3)
+    for i, (emoji, label, term) in enumerate(quick_searches):
+        with cols[i % 3]:
+            with st.container(border=True):
+                st.markdown("## " + emoji)
+                st.markdown("**" + label + "**")
+                if st.button("Explore " + label, key="quick_" + term, use_container_width=True):
+                    st.session_state["pricewise_query"] = term
+                    st.rerun()
+    st.info("Connect your SearchApi or SerpApi key in Streamlit Secrets to show live featured product listings here. These category shortcuts work without an API key.")
+
 
 with st.expander("How coverage works"):
     st.write("PriceWise uses SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. Retailer links are search shortcuts. Featured listings and combined prices depend on provider indexing, retailer access, location and availability. No service can guarantee every product on every shopping app. Direct retailer APIs and approved feeds can be added individually.")
