@@ -150,7 +150,7 @@ with left_col:
 
 with right_col:
     # Homepage discovery: load a broad mix of real shopping listings by category.
-    st.subheader("Explore 100+ products")
+    st.subheader("You might find what you’re looking for here")
     st.caption("Browse electronics, fashion, groceries and everyday essentials.")
 
     featured_categories = [
@@ -203,7 +203,7 @@ with right_col:
         else:
             st.warning("Featured products could not be loaded right now. You can still search above.")
     else:
-        st.warning("Live featured products need your SearchApi or SerpApi key in Streamlit Secrets. Add the key to load 100+ real listings; PriceWise will not display invented products or prices.")
+        st.warning("Live featured products need your SearchApi or SerpApi key in Streamlit Secrets. Add the key to show real listings; PriceWise will not display invented products or prices.")
         for category_name, _ in featured_categories:
             st.write("• " + category_name)
 
