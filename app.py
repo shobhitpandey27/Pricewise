@@ -10,9 +10,21 @@ st.set_page_config(page_title="PriceWise | Universal Product Search", page_icon=
 if "pricewise_theme" not in st.session_state:
     st.session_state.pricewise_theme = "Light"
 
-theme_col, _ = st.columns([1, 5])
+st.markdown("### Choose your preferred appearance")
+theme_col, _ = st.columns([1, 4])
 with theme_col:
-    st.radio("Website appearance", ["Light", "Dark"], horizontal=True, key="pricewise_theme", label_visibility="collapsed")
+    st.radio(
+        "Theme",
+        ["☀️ Light mode", "🌙 Dark mode"],
+        horizontal=True,
+        key="pricewise_theme_choice",
+        label_visibility="visible",
+    )
+
+# Keep the selected theme in a simple, explicit session-state value.
+st.session_state.pricewise_theme = (
+    "Dark" if st.session_state.pricewise_theme_choice == "🌙 Dark mode" else "Light"
+)
 
 is_dark = st.session_state.pricewise_theme == "Dark"
 page_bg = "#101827" if is_dark else "#ffffff"
