@@ -9,6 +9,8 @@ st.set_page_config(page_title="PriceWise | Universal Product Search", page_icon=
 
 st.markdown("""
 <style>
+footer {visibility: hidden !important;}
+#MainMenu {visibility: hidden !important;}
 .block-container {padding-top: .7rem; padding-bottom: 1rem; max-width: 1250px;}
 .hero {padding: 1rem 1.4rem; border-radius: 16px; background: linear-gradient(120deg,#14213d,#2457a7); color: white; margin-bottom: .6rem;}
 .hero h1 {color:white; margin:0; font-size:1.8rem;}
