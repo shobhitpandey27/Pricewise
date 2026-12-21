@@ -9,10 +9,10 @@ st.set_page_config(page_title="PriceWise | Universal Product Search", page_icon=
 
 st.markdown("""
 <style>
-.block-container {padding-top: 1.5rem; max-width: 1250px;}
-.hero {padding: 1.6rem 1.8rem; border-radius: 16px; background: linear-gradient(120deg,#14213d,#2457a7); color: white; margin-bottom: 1.2rem;}
-.hero h1 {color:white; margin:0; font-size:2.3rem;}
-.hero p {color:#e6efff; margin:.4rem 0 0 0;}
+.block-container {padding-top: .7rem; padding-bottom: 1rem; max-width: 1250px;}
+.hero {padding: 1rem 1.4rem; border-radius: 16px; background: linear-gradient(120deg,#14213d,#2457a7); color: white; margin-bottom: .6rem;}
+.hero h1 {color:white; margin:0; font-size:1.8rem;}
+.hero p {color:#e6efff; margin:.2rem 0 0 0;}
 .note {color:#65748b; font-size:.9rem;}
 .product-title {font-weight:700; min-height:3rem;}
 </style>
@@ -148,14 +148,13 @@ if query.strip():
 
 # Homepage discovery: use real returned shopping listings when the provider is configured.
 st.subheader("Explore products")
-st.caption("A starting point for discovering products across shopping websites.")
 
 if api_key:
     with st.spinner("Loading featured shopping products..."):
         try:
             featured = fetch_shopping_results("popular products India", api_key, provider)
             if featured:
-                show_product_cards(featured[:6], "featured")
+                show_product_cards(featured[:3], "featured")
                 st.caption("Featured listings are returned by the connected shopping search provider. Prices and stock may change; verify them on the seller's website.")
             else:
                 st.info("No featured listings were returned right now. Try searching for a product above.")
