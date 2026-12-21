@@ -99,103 +99,115 @@ def show_product_cards(items, key_prefix):
 
 provider, api_key = get_provider_credentials()
 
-st.subheader("Search and compare prices")
-with st.form("product_search_form"):
-    query = st.text_input(
-        "What are you looking for?",
-        placeholder="Search phones, laptops, shoes, rice cookers, books, cosmetics...",
-        key="pricewise_query",
-    )
-    search_clicked = st.form_submit_button("Search prices", type="primary", use_container_width=True)
+featured_categories = [
+    ("Clothing", "trending men's women's clothing fashion India", "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500&auto=format&fit=crop"),
+    ("Food & groceries", "popular grocery food staples fruits vegetables India", "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop"),
+    ("Electronics", "popular electronics gadgets India", "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=500&auto=format&fit=crop"),
+    ("Sports", "popular sports fitness equipment India", "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=500&auto=format&fit=crop"),
+    ("Mobile phones", "popular smartphones mobile phones India", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500&auto=format&fit=crop"),
+    ("Computers", "popular laptops computers accessories India", "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&auto=format&fit=crop"),
+    ("Shoes & accessories", "popular shoes bags accessories India", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop"),
+    ("Home & kitchen", "popular home kitchen appliances products India", "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=500&auto=format&fit=crop"),
+    ("Beauty & personal care", "popular beauty skincare personal care products India", "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500&auto=format&fit=crop"),
+    ("Toys & baby", "popular toys baby products India", "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=500&auto=format&fit=crop"),
+]
 
-if query.strip():
-    st.markdown("#### Search this product across shopping websites")
-    links = retailer_links(query)
-    retailer_categories = {}
-    for name, url, category in links:
-        retailer_categories.setdefault(category, []).append((name, url))
-    tabs = st.tabs(list(retailer_categories.keys()))
-    for tab, (_, retailer_items) in zip(tabs, retailer_categories.items()):
-        with tab:
-            columns = st.columns(3)
-            for index, (name, url) in enumerate(retailer_items):
-                with columns[index % 3]:
-                    st.link_button(name + " ↗", url, use_container_width=True)
-    st.caption("These links open each retailer's own search. Confirm final price, stock and delivery on the seller's website.")
+if "selected_category" not in st.session_state:
+    st.session_state.selected_category = ""
+if "pricewise_search_submitted" not in st.session_state:
+    st.session_state.pricewise_search_submitted = False
+
+left_col, right_col = st.columns([1, 1.65], gap="large")
+
+with left_col:
+    st.subheader("Search and compare prices")
+    with st.form("product_search_form"):
+        query = st.text_input(
+            "What are you looking for?",
+            placeholder="Phones, clothes, groceries...",
+            key="pricewise_query",
+        )
+        search_clicked = st.form_submit_button("Search prices", type="primary", use_container_width=True)
 
     if search_clicked:
+        st.session_state.pricewise_search_submitted = True
+        st.session_state.selected_category = ""
+
+    st.divider()
+    st.markdown("#### You might find what you’re looking for here")
+    st.caption("Choose a category to explore.")
+
+    category_columns = st.columns(2)
+    for index, (category_name, category_query, image_url) in enumerate(featured_categories):
+        with category_columns[index % 2]:
+            with st.container(border=True):
+                st.image(image_url, use_container_width=True)
+                st.caption("**" + category_name + "**")
+                if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
+                    st.session_state.selected_category = category_name
+                    st.session_state.pricewise_search_submitted = False
+                    st.rerun()
+
+with right_col:
+    if st.session_state.selected_category:
+        selected = next((item for item in featured_categories if item[0] == st.session_state.selected_category), None)
+        if selected:
+            if st.button("← All categories", key="back_to_categories"):
+                st.session_state.selected_category = ""
+                st.rerun()
+            st.subheader(selected[0] + " products")
+            if not api_key:
+                st.warning("Live products need your SearchApi or SerpApi key in Streamlit Secrets. You can still use the search box to open retailer search links.")
+            else:
+                with st.spinner("Finding products in " + selected[0].lower() + "..."):
+                    try:
+                        category_items = fetch_shopping_results(selected[1], api_key, provider)
+                        if category_items:
+                            st.caption("{} products found. Prices and availability may change.".format(len(category_items)))
+                            show_product_cards(category_items, "category_" + re.sub(r"[^a-z0-9]+", "_", selected[0].lower()))
+                        else:
+                            st.info("No products found in this category right now. Try again later.")
+                    except (requests.RequestException, ValueError, RuntimeError) as exc:
+                        st.error("Could not load this category right now: {}".format(exc))
+    elif st.session_state.pricewise_search_submitted and query.strip():
+        st.subheader("Results for: " + query.strip())
         if not api_key:
-            st.warning("Automatic combined prices are not connected yet. Add SEARCHAPI_API_KEY in Streamlit app Secrets (recommended), or SERPAPI_API_KEY as an alternative. Retailer search links work without a key. PriceWise does not invent demo prices.")
+            st.warning("Automatic combined prices need your SearchApi or SerpApi key in Streamlit Secrets. Retailer search links are available below.")
         else:
             with st.spinner("Searching shopping results..."):
                 try:
                     results = fetch_shopping_results(query.strip(), api_key, provider)
-                    if not results:
-                        st.info("No results returned. Try another product name.")
-                    else:
+                    if results:
                         priced = [item for item in results if item["price"] is not None]
                         if priced:
                             best = priced[0]
-                            st.success("Lowest returned price: ₹{:,.2f} at {}. Verify the seller page for shipping, stock and final checkout price.".format(best["price"], best["store"]))
-                        st.subheader("Shopping results")
+                            st.success("Lowest returned price: ₹{:,.2f} at {}. Verify shipping, stock and final checkout price.".format(best["price"], best["store"]))
                         show_product_cards(results, "search")
-                        st.caption("Results come from the connected search provider and are not independently verified by PriceWise. Prices and stock can change.")
+                    else:
+                        st.info("No results returned. Try another product name.")
                 except requests.RequestException as exc:
                     st.error("Shopping provider request failed: {}".format(exc))
                 except (ValueError, RuntimeError) as exc:
                     st.error("Shopping search failed: {}".format(exc))
 
-st.divider()
-st.subheader("You might find what you’re looking for here")
-st.caption("Choose a category below to explore products. Only the category you select will load.")
-
-featured_categories = [
-    ("Clothing", "trending men's women's clothing fashion India", "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&auto=format&fit=crop"),
-    ("Food & groceries", "popular grocery food staples fruits vegetables India", "https://images.unsplash.com/photo-1542838132-92c53300491e?w=700&auto=format&fit=crop"),
-    ("Electronics", "popular electronics gadgets India", "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700&auto=format&fit=crop"),
-    ("Sports", "popular sports fitness equipment India", "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=700&auto=format&fit=crop"),
-    ("Mobile phones", "popular smartphones mobile phones India", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&auto=format&fit=crop"),
-    ("Computers", "popular laptops computers accessories India", "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700&auto=format&fit=crop"),
-    ("Shoes & accessories", "popular shoes bags accessories India", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&auto=format&fit=crop"),
-    ("Home & kitchen", "popular home kitchen appliances products India", "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=700&auto=format&fit=crop"),
-    ("Beauty & personal care", "popular beauty skincare personal care products India", "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&auto=format&fit=crop"),
-    ("Toys & baby", "popular toys baby products India", "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=700&auto=format&fit=crop"),
-]
-
-if "selected_category" not in st.session_state:
-    st.session_state.selected_category = ""
-
-if st.session_state.selected_category:
-    selected = next((item for item in featured_categories if item[0] == st.session_state.selected_category), None)
-    if selected:
-        if st.button("← All categories", key="back_to_categories"):
-            st.session_state.selected_category = ""
-            st.rerun()
-        st.markdown("### " + selected[0])
-        if not api_key:
-            st.warning("Live products need your SearchApi or SerpApi key in Streamlit Secrets. You can still use the search box above to open retailer search links.")
-        else:
-            with st.spinner("Finding products in " + selected[0].lower() + "..."):
-                try:
-                    category_items = fetch_shopping_results(selected[1], api_key, provider)
-                    if category_items:
-                        st.caption("{} products found. Prices and availability may change.".format(len(category_items)))
-                        show_product_cards(category_items, "category_" + re.sub(r"[^a-z0-9]+", "_", selected[0].lower()))
-                    else:
-                        st.info("No products found in this category right now. Try again later.")
-                except (requests.RequestException, ValueError, RuntimeError) as exc:
-                    st.error("Could not load this category right now: {}".format(exc))
-else:
-    category_columns = st.columns(3)
-    for index, (category_name, category_query, image_url) in enumerate(featured_categories):
-        with category_columns[index % 3]:
-            with st.container(border=True):
-                st.image(image_url, use_container_width=True)
-                st.markdown("**" + category_name + "**")
-                if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
-                    st.session_state.selected_category = category_name
-                    st.rerun()
-    st.caption("More categories and products can be added as PriceWise grows.")
+        st.markdown("#### Search this product on shopping websites")
+        links = retailer_links(query)
+        retailer_categories = {}
+        for name, url, category in links:
+            retailer_categories.setdefault(category, []).append((name, url))
+        if retailer_categories:
+            tabs = st.tabs(list(retailer_categories.keys()))
+            for tab, (_, retailer_items) in zip(tabs, retailer_categories.items()):
+                with tab:
+                    columns = st.columns(3)
+                    for index, (name, url) in enumerate(retailer_items):
+                        with columns[index % 3]:
+                            st.link_button(name + " ↗", url, use_container_width=True)
+        st.caption("Retailer links open each seller's own search. Confirm final price, stock and delivery on the seller's website.")
+    else:
+        st.subheader("Explore PriceWise")
+        st.write("Search for a product on the left, or choose a category to see available products here.")
+        st.caption("Product images, prices and seller links will appear in this area.")
 
 with st.expander("How coverage works"):
     st.write("PriceWise uses SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. Retailer links are search shortcuts. Featured listings and combined prices depend on provider indexing, retailer access, location and availability. No service can guarantee every product on every shopping app. Direct retailer APIs and approved feeds can be added individually.")
