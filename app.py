@@ -207,7 +207,20 @@ with right_col:
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
-        st.caption("Product images, prices and seller links will appear in this area.")
+        st.markdown("#### A few things you can discover")
+        sample_items = [
+            ("Smartphones & gadgets", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&auto=format&fit=crop"),
+            ("Fashion & clothing", "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&auto=format&fit=crop"),
+            ("Fresh food & groceries", "https://images.unsplash.com/photo-1542838132-92c53300491e?w=700&auto=format&fit=crop"),
+            ("Sports & fitness", "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=700&auto=format&fit=crop"),
+        ]
+        sample_columns = st.columns(2)
+        for index, (sample_name, sample_image) in enumerate(sample_items):
+            with sample_columns[index % 2]:
+                with st.container(border=True):
+                    st.image(sample_image, use_container_width=True)
+                    st.caption("**" + sample_name + "**")
+        st.caption("These are illustrative category images, not live product listings or prices.")
 
 with st.expander("How coverage works"):
     st.write("PriceWise uses SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. Retailer links are search shortcuts. Featured listings and combined prices depend on provider indexing, retailer access, location and availability. No service can guarantee every product on every shopping app. Direct retailer APIs and approved feeds can be added individually.")
