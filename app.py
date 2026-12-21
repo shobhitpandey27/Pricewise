@@ -7,15 +7,35 @@ import streamlit as st
 
 st.set_page_config(page_title="PriceWise | Universal Product Search", page_icon="🛍️", layout="wide")
 
-st.markdown("""
+if "pricewise_theme" not in st.session_state:
+    st.session_state.pricewise_theme = "Light"
+
+theme_col, _ = st.columns([1, 5])
+with theme_col:
+    st.radio("Website appearance", ["Light", "Dark"], horizontal=True, key="pricewise_theme", label_visibility="collapsed")
+
+is_dark = st.session_state.pricewise_theme == "Dark"
+page_bg = "#101827" if is_dark else "#ffffff"
+panel_bg = "#1b2638" if is_dark else "#f8fafc"
+text_color = "#f1f5f9" if is_dark else "#172033"
+muted_color = "#b6c2d2" if is_dark else "#65748b"
+border_color = "#35445b" if is_dark else "#e5e7eb"
+
+st.markdown(f"""
 <style>
 footer {visibility: hidden !important;}
 #MainMenu {visibility: hidden !important;}
 .block-container {padding-top: .7rem; padding-bottom: 1rem; max-width: 1250px;}
+[data-testid="stAppViewContainer"] {background: {page_bg}; color: {text_color};}
+[data-testid="stHeader"] {background: {page_bg};}
+[data-testid="stMarkdownContainer"], [data-testid="stText"], label, p, h1, h2, h3, h4, li {color: {text_color};}
+[data-testid="stCaptionContainer"], .note {color: {muted_color} !important;}
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"], [data-testid="stForm"] {background: {panel_bg}; border-color: {border_color} !important;}
+input, textarea, [data-baseweb="select"] > div {background: {panel_bg} !important; color: {text_color} !important;}
+div[data-testid="stButton"] button, div[data-testid="stLinkButton"] a {border-color: {border_color}; color: {text_color};}
 .hero {padding: 1rem 1.4rem; border-radius: 16px; background: linear-gradient(120deg,#14213d,#2457a7); color: white; margin-bottom: .6rem;}
 .hero h1 {color:white; margin:0; font-size:1.8rem;}
 .hero p {color:#e6efff; margin:.2rem 0 0 0;}
-.note {color:#65748b; font-size:.9rem;}
 .product-title {font-weight:700; min-height:3rem;}
 </style>
 <div class="hero"><h1>🛍️ PriceWise</h1><p>Discover products from shopping websites. Compare offers and shop smarter.</p></div>
