@@ -149,63 +149,57 @@ with left_col:
                         st.error("Shopping search failed: {}".format(exc))
 
 with right_col:
-    # Homepage discovery: load a broad mix of real shopping listings by category.
     st.subheader("You might find what you’re looking for here")
-    st.caption("Browse electronics, fashion, groceries and everyday essentials.")
+    st.caption("Choose a category to explore products. Only that category loads when you open it.")
 
     featured_categories = [
-        ("Electronics", "popular electronics India"),
-        ("Mobile phones", "popular smartphones mobile phones India"),
-        ("Computers", "popular laptops computers accessories India"),
-        ("Fashion & clothing", "trending men's women's clothing fashion India"),
-        ("Shoes & accessories", "popular shoes bags accessories India"),
-        ("Groceries", "popular grocery food staples household products India"),
-        ("Home & kitchen", "popular home kitchen appliances products India"),
-        ("Beauty & personal care", "popular beauty skincare personal care products India"),
-        ("Sports & fitness", "popular sports fitness products India"),
-        ("Toys & baby", "popular toys baby products India"),
+        ("Clothing", "trending men's women's clothing fashion India", "👕"),
+        ("Food & groceries", "popular grocery food staples fruits vegetables India", "🛒"),
+        ("Electronics", "popular electronics gadgets India", "📱"),
+        ("Sports", "popular sports fitness equipment India", "⚽"),
+        ("Mobile phones", "popular smartphones mobile phones India", "📱"),
+        ("Computers", "popular laptops computers accessories India", "💻"),
+        ("Shoes & accessories", "popular shoes bags accessories India", "👟"),
+        ("Home & kitchen", "popular home kitchen appliances products India", "🏠"),
+        ("Beauty & personal care", "popular beauty skincare personal care products India", "✨"),
+        ("Toys & baby", "popular toys baby products India", "🧸"),
     ]
 
-    if api_key:
-        all_featured = []
-        seen_products = set()
-        failed_categories = []
-        with st.spinner("Loading products across shopping categories..."):
-            for category_name, category_query in featured_categories:
-                try:
-                    category_items = fetch_shopping_results(category_query, api_key, provider)
-                    added = 0
-                    for item in category_items:
-                        identity = (item["title"].strip().lower(), item["store"].strip().lower())
-                        if identity in seen_products:
-                            continue
-                        seen_products.add(identity)
-                        item["category"] = category_name
-                        all_featured.append(item)
-                        added += 1
-                        if added >= 12:
-                            break
-                except (requests.RequestException, ValueError, RuntimeError):
-                    failed_categories.append(category_name)
+    category_names = [item[0] for item in featured_categories]
+    if "selected_category" not in st.session_state:
+        st.session_state.selected_category = ""
 
-        if all_featured:
-            st.caption("{} products loaded from {} categories. Listings and prices depend on shopping-provider coverage.".format(
-                len(all_featured), len(featured_categories) - len(failed_categories)
-            ))
-            for category_name, _ in featured_categories:
-                category_items = [item for item in all_featured if item.get("category") == category_name]
-                if category_items:
-                    with st.expander("{} ({} products)".format(category_name, len(category_items)), expanded=True):
-                        show_product_cards(category_items, "featured_" + re.sub(r"[^a-z0-9]+", "_", category_name.lower()))
-            if failed_categories:
-                st.caption("Some categories could not be loaded this time: " + ", ".join(failed_categories))
-            st.caption("Product prices and availability can change. Confirm details on the seller's website.")
-        else:
-            st.warning("Featured products could not be loaded right now. You can still search above.")
+    if st.session_state.selected_category:
+        selected = next((item for item in featured_categories if item[0] == st.session_state.selected_category), None)
+        if selected:
+            if st.button("← All categories", key="back_to_categories"):
+                st.session_state.selected_category = ""
+                st.rerun()
+            st.markdown("### " + selected[2] + " " + selected[0])
+            if not api_key:
+                st.warning("Live products need your SearchApi or SerpApi key in Streamlit Secrets. You can still use the search box to open retailer search links.")
+            else:
+                with st.spinner("Finding products in " + selected[0].lower() + "..."):
+                    try:
+                        category_items = fetch_shopping_results(selected[1], api_key, provider)
+                        if category_items:
+                            st.caption("{} products found. Prices and availability may change.".format(len(category_items)))
+                            show_product_cards(category_items, "category_" + re.sub(r"[^a-z0-9]+", "_", selected[0].lower()))
+                        else:
+                            st.info("No products found in this category right now. Try again later.")
+                    except (requests.RequestException, ValueError, RuntimeError) as exc:
+                        st.error("Could not load this category right now: {}".format(exc))
     else:
-        st.warning("Live featured products need your SearchApi or SerpApi key in Streamlit Secrets. Add the key to show real listings; PriceWise will not display invented products or prices.")
-        for category_name, _ in featured_categories:
-            st.write("• " + category_name)
+        category_columns = st.columns(2)
+        for index, (category_name, category_query, emoji) in enumerate(featured_categories):
+            with category_columns[index % 2]:
+                with st.container(border=True):
+                    st.markdown("### " + emoji)
+                    st.markdown("**" + category_name + "**")
+                    if st.button("Explore " + category_name + " →", key="open_category_" + str(index), use_container_width=True):
+                        st.session_state.selected_category = category_name
+                        st.rerun()
+        st.caption("More categories and products can be added as PriceWise grows.")
 
 with st.expander("How coverage works"):
     st.write("PriceWise uses SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. Retailer links are search shortcuts. Featured listings and combined prices depend on provider indexing, retailer access, location and availability. No service can guarantee every product on every shopping app. Direct retailer APIs and approved feeds can be added individually.")
