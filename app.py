@@ -21,25 +21,25 @@ text_color = "#f1f5f9" if is_dark else "#172033"
 muted_color = "#b6c2d2" if is_dark else "#65748b"
 border_color = "#35445b" if is_dark else "#e5e7eb"
 
-st.markdown(f"""
+st.markdown("""
 <style>
 footer {visibility: hidden !important;}
 #MainMenu {visibility: hidden !important;}
 .block-container {padding-top: .7rem; padding-bottom: 1rem; max-width: 1250px;}
-[data-testid="stAppViewContainer"] {background: {page_bg}; color: {text_color};}
-[data-testid="stHeader"] {background: {page_bg};}
-[data-testid="stMarkdownContainer"], [data-testid="stText"], label, p, h1, h2, h3, h4, li {color: {text_color};}
-[data-testid="stCaptionContainer"], .note {color: {muted_color} !important;}
-[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"], [data-testid="stForm"] {background: {panel_bg}; border-color: {border_color} !important;}
-input, textarea, [data-baseweb="select"] > div {background: {panel_bg} !important; color: {text_color} !important;}
-div[data-testid="stButton"] button, div[data-testid="stLinkButton"] a {border-color: {border_color}; color: {text_color};}
+[data-testid="stAppViewContainer"] {background: __PAGE_BG__; color: __TEXT_COLOR__;}
+[data-testid="stHeader"] {background: __PAGE_BG__;}
+[data-testid="stMarkdownContainer"], [data-testid="stText"], label, p, h1, h2, h3, h4, li {color: __TEXT_COLOR__;}
+[data-testid="stCaptionContainer"], .note {color: __MUTED_COLOR__ !important;}
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"], [data-testid="stForm"] {background: __PANEL_BG__; border-color: __BORDER_COLOR__ !important;}
+input, textarea, [data-baseweb="select"] > div {background: __PANEL_BG__ !important; color: __TEXT_COLOR__ !important;}
+div[data-testid="stButton"] button, div[data-testid="stLinkButton"] a {border-color: __BORDER_COLOR__; color: __TEXT_COLOR__;}
 .hero {padding: 1rem 1.4rem; border-radius: 16px; background: linear-gradient(120deg,#14213d,#2457a7); color: white; margin-bottom: .6rem;}
 .hero h1 {color:white; margin:0; font-size:1.8rem;}
 .hero p {color:#e6efff; margin:.2rem 0 0 0;}
 .product-title {font-weight:700; min-height:3rem;}
 </style>
 <div class="hero"><h1>🛍️ PriceWise</h1><p>Discover products from shopping websites. Compare offers and shop smarter.</p></div>
-""", unsafe_allow_html=True)
+""".replace("__PAGE_BG__", page_bg).replace("__TEXT_COLOR__", text_color).replace("__PANEL_BG__", panel_bg).replace("__MUTED_COLOR__", muted_color).replace("__BORDER_COLOR__", border_color), unsafe_allow_html=True)
 
 from retailers import RETAILERS
 
