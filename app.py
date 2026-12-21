@@ -95,6 +95,18 @@ def show_product_cards(items, key_prefix):
                 st.markdown("### " + str(item["display_price"]))
                 if item.get("url"):
                     st.link_button("View product ↗", item["url"], use_container_width=True)
+                if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
+                    cart_item = {
+                        "title": item.get("title", "Product"),
+                        "store": item.get("store", "Unknown seller"),
+                        "display_price": item.get("display_price", "Price unavailable"),
+                        "url": item.get("url", ""),
+                    }
+                    if not any(x.get("url") == cart_item["url"] and x.get("title") == cart_item["title"] for x in st.session_state.cart):
+                        st.session_state.cart.append(cart_item)
+                        st.toast("Added to cart!")
+                    else:
+                        st.info("This product is already in your cart.")
 
 
 provider, api_key = get_provider_credentials()
@@ -116,6 +128,10 @@ if "selected_category" not in st.session_state:
     st.session_state.selected_category = ""
 if "pricewise_search_submitted" not in st.session_state:
     st.session_state.pricewise_search_submitted = False
+if "pricewise_active_query" not in st.session_state:
+    st.session_state.pricewise_active_query = ""
+if "cart" not in st.session_state:
+    st.session_state.cart = []
 
 left_col, right_col = st.columns([1, 1.65], gap="large")
 
@@ -132,6 +148,7 @@ with left_col:
     if search_clicked:
         st.session_state.pricewise_search_submitted = True
         st.session_state.selected_category = ""
+        st.session_state.pricewise_active_query = query.strip()
 
     st.divider()
     st.markdown("#### You might find what you’re looking for here")
@@ -147,6 +164,34 @@ with left_col:
                     st.session_state.selected_category = category_name
                     st.session_state.pricewise_search_submitted = False
                     st.rerun()
+
+    st.divider()
+    st.markdown("#### Custom product")
+    st.caption("Can't find it in a category? Search for any product by name.")
+    with st.form("custom_product_form"):
+        custom_query = st.text_input("Enter a custom product", placeholder="e.g. Samsung Galaxy S26, school bag...")
+        custom_clicked = st.form_submit_button("Find this product", use_container_width=True)
+    if custom_clicked and custom_query.strip():
+        st.session_state.pricewise_active_query = custom_query.strip()
+        st.session_state.pricewise_search_submitted = True
+        st.session_state.selected_category = ""
+        st.rerun()
+
+    with st.expander("🛒 My cart (" + str(len(st.session_state.cart)) + ")"):
+        if st.session_state.cart:
+            for cart_index, cart_item in enumerate(st.session_state.cart):
+                st.markdown("**" + cart_item["title"] + "**")
+                st.caption(cart_item["store"] + " · " + cart_item["display_price"])
+                if cart_item.get("url"):
+                    st.link_button("View seller ↗", cart_item["url"], key="cart_view_" + str(cart_index))
+                if st.button("Remove", key="cart_remove_" + str(cart_index)):
+                    st.session_state.cart.pop(cart_index)
+                    st.rerun()
+            if st.button("Clear cart", key="clear_pricewise_cart"):
+                st.session_state.cart = []
+                st.rerun()
+        else:
+            st.caption("Your cart is empty. Add products from the results.")
 
 with right_col:
     if st.session_state.selected_category:
@@ -169,14 +214,15 @@ with right_col:
                             st.info("No products found in this category right now. Try again later.")
                     except (requests.RequestException, ValueError, RuntimeError) as exc:
                         st.error("Could not load this category right now: {}".format(exc))
-    elif st.session_state.pricewise_search_submitted and query.strip():
-        st.subheader("Results for: " + query.strip())
+    elif st.session_state.pricewise_search_submitted and st.session_state.pricewise_active_query.strip():
+        active_query = st.session_state.pricewise_active_query.strip()
+        st.subheader("Results for: " + active_query)
         if not api_key:
             st.warning("Automatic combined prices need your SearchApi or SerpApi key in Streamlit Secrets. Retailer search links are available below.")
         else:
             with st.spinner("Searching shopping results..."):
                 try:
-                    results = fetch_shopping_results(query.strip(), api_key, provider)
+                    results = fetch_shopping_results(active_query, api_key, provider)
                     if results:
                         priced = [item for item in results if item["price"] is not None]
                         if priced:
@@ -191,7 +237,7 @@ with right_col:
                     st.error("Shopping search failed: {}".format(exc))
 
         st.markdown("#### Search this product on shopping websites")
-        links = retailer_links(query)
+        links = retailer_links(active_query)
         retailer_categories = {}
         for name, url, category in links:
             retailer_categories.setdefault(category, []).append((name, url))
