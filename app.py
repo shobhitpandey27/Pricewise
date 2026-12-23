@@ -34,9 +34,9 @@ muted_color = "#b6c2d2" if is_dark else "#65748b"
 border_color = "#35445b" if is_dark else "#e5e7eb"
 button_bg = "#26364d" if is_dark else "#ffffff"
 button_hover = "#344a67" if is_dark else "#f1f5f9"
-success_bg = "#172f52" if is_dark else "#eaf2ff"
-success_text = "#e3efff" if is_dark else "#173b70"
-success_border = "#315b8d" if is_dark else "#b8d0f2"
+success_bg = "#172f52" if is_dark else "#c7dafa"
+success_text = "#e3efff" if is_dark else "#102b52"
+success_border = "#315b8d" if is_dark else "#789bc9"
 
 st.markdown("""
 <style>
