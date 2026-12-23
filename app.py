@@ -217,6 +217,15 @@ def fetch_shopping_results(query, api_key, provider):
             continue
         price = numeric_price(item)
         title = item.get("title", "Product")
+
+        # SearchApi can return Google Shopping/product-page URLs rather than
+        # merchant URLs. Never send a "View product" click back to Google:
+        # route that offer to the matching retailer's own search page instead.
+        link_host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+        if link_host == "google.com" or link_host.endswith(".google.com") or link_host.startswith("google."):
+            merchant_url = retailer_product_url(store, title)
+            if merchant_url:
+                url = merchant_url
         # Keep a valid marketplace listing even if the aggregator omits a
         # parseable price; display it as unavailable rather than dropping it.
         # Still reject zero/negative prices and implausibly cheap phone offers.
@@ -242,6 +251,16 @@ def fetch_shopping_results(query, api_key, provider):
 def retailer_links(query):
     encoded = quote_plus(query.strip())
     return [(name, pattern.format(q=encoded), category) for name, pattern, category in RETAILERS]
+
+
+def retailer_product_url(store, title):
+    """Build a retailer-specific search URL when Google only supplies a Google link."""
+    wanted = re.sub(r"[^a-z0-9]", "", str(store or "").lower())
+    for name, pattern, _category in RETAILERS:
+        candidate = re.sub(r"[^a-z0-9]", "", name.lower())
+        if wanted == candidate:
+            return pattern.format(q=quote_plus(str(title or "").strip()))
+    return ""
 
 
 def show_product_cards(items, key_prefix):
