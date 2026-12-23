@@ -99,23 +99,25 @@ TRUSTED_STORE_DOMAINS = {
 }
 
 
-def identify_store(source, url):
-    """Identify known marketplaces from provider source text or product URL."""
+def identify_store(source, url, domain=None):
+    """Match known retailers using SearchApi's seller/domain fields or URL host."""
     source_lower = re.sub(r"[^a-z0-9]", "", str(source or "").lower())
-    host = (urlparse(str(url)).hostname or "").lower()
-    host = host.removeprefix("www.")
+    domain_lower = re.sub(r"[^a-z0-9.]", "", str(domain or "").lower()).removeprefix("www.")
+    host = (urlparse(str(url)).hostname or "").lower().removeprefix("www.")
 
-    for domain, display_name in TRUSTED_STORE_DOMAINS.items():
-        domain_name = domain.split(".")[0].lower()
-        # Shopping aggregators sometimes return labels such as "Amazon.in -
-        # Electronics" rather than an exact source string.
+    for retailer_domain, display_name in TRUSTED_STORE_DOMAINS.items():
+        domain_name = retailer_domain.split(".")[0].lower()
+        display_key = re.sub(r"[^a-z0-9]", "", display_name.lower())
+        retailer_key = re.sub(r"[^a-z0-9]", "", retailer_domain.lower())
         if source_lower and (
-            source_lower == re.sub(r"[^a-z0-9]", "", display_name.lower())
-            or source_lower == re.sub(r"[^a-z0-9]", "", domain.lower())
+            display_key in source_lower
             or domain_name in source_lower
+            or retailer_key in source_lower
         ):
             return display_name
-        if host == domain or host.endswith("." + domain):
+        if domain_lower and (domain_lower == retailer_domain or domain_lower.endswith("." + retailer_domain)):
+            return display_name
+        if host and (host == retailer_domain or host.endswith("." + retailer_domain)):
             return display_name
     return None
 
@@ -125,7 +127,7 @@ def seller_display_name(item):
     seller = item.get("seller")
     name = (
         seller.get("name") if isinstance(seller, dict)
-        else item.get("seller_name") or item.get("merchant_name")
+        else seller or item.get("seller_name") or item.get("merchant_name")
     )
     return str(name).strip() if name and str(name).strip() else "Seller details unavailable"
 
@@ -167,12 +169,25 @@ def fetch_shopping_results(query, api_key, provider):
         # Include offers from recognised shopping platforms even when the
         # aggregator does not expose the marketplace's individual seller-verification
         # flag. Unknown platforms remain excluded; never label these sellers verified.
-        url = None
-        store = identify_store(item.get("source"), item.get("link") or item.get("product_link"))
-        for candidate_url in (item.get("link"), item.get("product_link")):
-            if candidate_url and str(candidate_url).startswith(("https://", "http://")):
-                url = candidate_url
-                break
+        # SearchApi's current Google Shopping schema uses 'seller' and
+        # 'domain' for the merchant. 'source' is not consistently present.
+        # Standard shopping_results often provide Google product/offer links,
+        # while shopping_ads may provide direct merchant links.
+        candidate_urls = (
+            item.get("link"),
+            item.get("offers_link"),
+            item.get("product_link"),
+        )
+        url = next(
+            (candidate for candidate in candidate_urls
+             if candidate and str(candidate).startswith(("https://", "http://"))),
+            None,
+        )
+        store = identify_store(
+            item.get("seller") or item.get("source"),
+            url,
+            item.get("domain"),
+        )
         if not store:
             rejected_unknown_store += 1
             continue
@@ -197,7 +212,7 @@ def fetch_shopping_results(query, api_key, provider):
             "reviews": item.get("reviews"),
             "delivery": item.get("delivery", ""),
             "url": url,
-            "thumbnail": item.get("thumbnail"),
+            "thumbnail": item.get("thumbnail") or item.get("image"),
         })
     rows.sort(key=lambda row: row["price"] if row["price"] is not None else float("inf"))
     return rows
