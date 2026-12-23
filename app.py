@@ -120,8 +120,14 @@ def is_suspicious_offer(query, title, price):
     if price is None or price <= 0:
         return True
     text = (str(query) + " " + str(title)).lower()
-    phone_terms = ("iphone", "smartphone", "mobile phone", "galaxy s", "pixel", "oneplus")
-    if any(term in text for term in phone_terms) and price < 3000:
+    # Conservative minimums for listings presented as complete phones.
+    # These intentionally reject implausibly cheap offers like ₹699 or ₹7,999
+    # for an iPhone 16 Pro; accessories should not be treated as the phone.
+    if "iphone" in text and price < 25000:
+        return True
+    if any(term in text for term in ("galaxy s", "pixel", "oneplus")) and price < 10000:
+        return True
+    if any(term in text for term in ("smartphone", "mobile phone")) and price < 3000:
         return True
     return False
 
