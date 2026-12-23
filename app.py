@@ -100,29 +100,51 @@ TRUSTED_STORE_DOMAINS = {
 
 
 def identify_store(source, url):
-    """Identify a known retailer from the shopping provider's seller/source field.
-
-    Shopping providers often return a tracking/redirect URL rather than the
-    retailer's final domain. Requiring the URL hostname to match here rejects
-    genuine indexed offers. We still require a named, recognised source and a
-    usable product URL; unknown seller names are excluded.
-    """
+    """Identify the platform/retailer label; this alone does NOT verify a seller."""
     source_lower = str(source or "").strip().lower()
     if not source_lower or not url:
         return None
 
     for domain, display_name in TRUSTED_STORE_DOMAINS.items():
         domain_name = domain.split(".")[0]
-        if (
-            source_lower == display_name.lower()
-            or source_lower == domain.lower()
-            or source_lower == domain_name
-            or domain_name in source_lower
-            or display_name.lower() in source_lower
-        ):
+        if source_lower in {display_name.lower(), domain.lower(), domain_name}:
             return display_name
-
     return None
+
+
+def explicitly_verified_seller(item):
+    """Accept only an explicit seller-verification signal from the data provider.
+
+    A marketplace/platform name (for example Amazon or Flipkart) is not proof
+    that the individual merchant is verified. Do not infer verification from
+    ratings, review counts, a known domain, or a seller name alone.
+    """
+    seller = item.get("seller")
+    seller_name = (
+        seller.get("name") if isinstance(seller, dict)
+        else item.get("seller_name") or item.get("merchant_name")
+    )
+    if not str(seller_name or "").strip():
+        return False
+
+    verification_values = [
+        item.get("seller_verified"),
+        item.get("is_seller_verified"),
+        item.get("verified_seller"),
+        item.get("merchant_verified"),
+        item.get("is_merchant_verified"),
+    ]
+    if isinstance(seller, dict):
+        verification_values.extend([
+            seller.get("verified"),
+            seller.get("is_verified"),
+            seller.get("verification_status"),
+        ])
+
+    return any(
+        value is True or str(value).strip().lower() in {"true", "verified", "yes"}
+        for value in verification_values
+    )
 
 
 def is_suspicious_offer(query, title, price):
@@ -155,16 +177,16 @@ def fetch_shopping_results(query, api_key, provider):
         raise RuntimeError(payload["error"])
     rows = []
     for item in payload.get("shopping_results", []):
-        # Shopping APIs may return both a Google tracking URL and a merchant URL.
-        # Test each candidate and keep only a direct destination on a recognised
-        # retailer domain whose identity also matches the provider's seller name.
+        # Never treat a recognised marketplace name as proof of merchant verification.
+        # Require an individual seller name AND an explicit verification flag from
+        # the provider. If the provider omits these fields, the offer is excluded.
+        if not explicitly_verified_seller(item):
+            continue
         url = None
-        store = None
+        store = identify_store(item.get("source"), item.get("link") or item.get("product_link"))
         for candidate_url in (item.get("link"), item.get("product_link")):
-            candidate_store = identify_store(item.get("source"), candidate_url)
-            if candidate_store:
+            if candidate_url and str(candidate_url).startswith(("https://", "http://")):
                 url = candidate_url
-                store = candidate_store
                 break
         if not store or not url:
             continue
@@ -207,7 +229,7 @@ def show_product_cards(items, key_prefix):
                 if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
                     cart_item = {
                         "title": item.get("title", "Product"),
-                        "store": item.get("store", "Unknown seller"),
+                        "store": item.get("store", "Verified seller"),
                         "display_price": item.get("display_price", "Price unavailable"),
                         "url": item.get("url", ""),
                     }
@@ -358,7 +380,7 @@ with right_col:
                     for index, (name, url) in enumerate(retailer_items):
                         with columns[index % 3]:
                             st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Offers are shown only when the shopping provider supplies a named, recognised retailer and a product link. Marketplace names identify the platform, not necessarily the individual third-party merchant; check the merchant details on the retailer page before purchase.")
+        st.caption("Only offers with an individual seller name and an explicit seller-verification signal from the shopping provider are displayed. Platform names, ratings and review counts alone do not count as seller verification. If verification data is unavailable, the offer is hidden.")
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
