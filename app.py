@@ -112,39 +112,14 @@ def identify_store(source, url):
     return None
 
 
-def explicitly_verified_seller(item):
-    """Accept only an explicit seller-verification signal from the data provider.
-
-    A marketplace/platform name (for example Amazon or Flipkart) is not proof
-    that the individual merchant is verified. Do not infer verification from
-    ratings, review counts, a known domain, or a seller name alone.
-    """
+def seller_display_name(item):
+    """Return seller details when supplied; never invent a verification claim."""
     seller = item.get("seller")
-    seller_name = (
+    name = (
         seller.get("name") if isinstance(seller, dict)
         else item.get("seller_name") or item.get("merchant_name")
     )
-    if not str(seller_name or "").strip():
-        return False
-
-    verification_values = [
-        item.get("seller_verified"),
-        item.get("is_seller_verified"),
-        item.get("verified_seller"),
-        item.get("merchant_verified"),
-        item.get("is_merchant_verified"),
-    ]
-    if isinstance(seller, dict):
-        verification_values.extend([
-            seller.get("verified"),
-            seller.get("is_verified"),
-            seller.get("verification_status"),
-        ])
-
-    return any(
-        value is True or str(value).strip().lower() in {"true", "verified", "yes"}
-        for value in verification_values
-    )
+    return str(name).strip() if name and str(name).strip() else "Seller details unavailable"
 
 
 def is_suspicious_offer(query, title, price):
@@ -177,11 +152,9 @@ def fetch_shopping_results(query, api_key, provider):
         raise RuntimeError(payload["error"])
     rows = []
     for item in payload.get("shopping_results", []):
-        # Never treat a recognised marketplace name as proof of merchant verification.
-        # Require an individual seller name AND an explicit verification flag from
-        # the provider. If the provider omits these fields, the offer is excluded.
-        if not explicitly_verified_seller(item):
-            continue
+        # Include offers from recognised shopping platforms even when the
+        # aggregator does not expose the marketplace's individual seller-verification
+        # flag. Unknown platforms remain excluded; never label these sellers verified.
         url = None
         store = identify_store(item.get("source"), item.get("link") or item.get("product_link"))
         for candidate_url in (item.get("link"), item.get("product_link")):
@@ -197,6 +170,7 @@ def fetch_shopping_results(query, api_key, provider):
         rows.append({
             "title": title,
             "store": store,
+            "seller": seller_display_name(item),
             "price": price,
             "display_price": item.get("price", "Price unavailable"),
             "rating": item.get("rating"),
@@ -222,14 +196,15 @@ def show_product_cards(items, key_prefix):
                 if item.get("thumbnail"):
                     st.image(item["thumbnail"], use_container_width=True)
                 st.markdown("**" + item["title"] + "**")
-                st.caption(item["store"])
+                st.caption(item["store"] + " · Seller: " + item.get("seller", "Seller details unavailable"))
                 st.markdown("### " + str(item["display_price"]))
                 if item.get("url"):
                     st.link_button("View product ↗", item["url"], use_container_width=True)
                 if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
                     cart_item = {
                         "title": item.get("title", "Product"),
-                        "store": item.get("store", "Verified seller"),
+                        "store": item.get("store", "Marketplace"),
+                        "seller": item.get("seller", "Seller details unavailable"),
                         "display_price": item.get("display_price", "Price unavailable"),
                         "url": item.get("url", ""),
                     }
@@ -312,7 +287,7 @@ with left_col:
         if st.session_state.cart:
             for cart_index, cart_item in enumerate(st.session_state.cart):
                 st.markdown("**" + cart_item["title"] + "**")
-                st.caption(cart_item["store"] + " · " + cart_item["display_price"])
+                st.caption(cart_item["store"] + " · " + cart_item.get("seller", "Seller details unavailable") + " · " + cart_item["display_price"])
                 if cart_item.get("url"):
                     st.link_button("View seller ↗", cart_item["url"], key="cart_view_" + str(cart_index))
                 if st.button("Remove", key="cart_remove_" + str(cart_index)):
@@ -380,7 +355,7 @@ with right_col:
                     for index, (name, url) in enumerate(retailer_items):
                         with columns[index % 3]:
                             st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Only offers with an individual seller name and an explicit seller-verification signal from the shopping provider are displayed. Platform names, ratings and review counts alone do not count as seller verification. If verification data is unavailable, the offer is hidden.")
+        st.caption("Results are limited to recognised shopping platforms. Individual seller details are shown when the provider supplies them; otherwise they are marked unavailable. PriceWise does not claim a seller is verified unless the marketplace provides reliable verification data. Check seller details and return terms on the marketplace before buying.")
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
