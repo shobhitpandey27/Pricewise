@@ -100,31 +100,26 @@ TRUSTED_STORE_DOMAINS = {
 
 
 def identify_store(source, url):
-    """Accept only offers whose seller name AND destination domain identify a known store.
+    """Identify a known retailer from the shopping provider's seller/source field.
 
-    This verifies the retailer/platform identity, not an individual marketplace
-    merchant. Unknown or mismatched seller/domain pairs are excluded.
+    Shopping providers often return a tracking/redirect URL rather than the
+    retailer's final domain. Requiring the URL hostname to match here rejects
+    genuine indexed offers. We still require a named, recognised source and a
+    usable product URL; unknown seller names are excluded.
     """
-    from urllib.parse import urlparse
-
     source_lower = str(source or "").strip().lower()
     if not source_lower or not url:
         return None
 
-    try:
-        host = (urlparse(str(url)).hostname or "").lower()
-    except Exception:
-        return None
-
-    host = host[4:] if host.startswith("www.") else host
     for domain, display_name in TRUSTED_STORE_DOMAINS.items():
-        host_matches = host == domain or host.endswith("." + domain)
-        source_matches = (
-            domain in source_lower
+        domain_name = domain.split(".")[0]
+        if (
+            source_lower == display_name.lower()
+            or source_lower == domain.lower()
+            or source_lower == domain_name
+            or domain_name in source_lower
             or display_name.lower() in source_lower
-            or source_lower in display_name.lower()
-        )
-        if host_matches and source_matches:
+        ):
             return display_name
 
     return None
@@ -363,7 +358,7 @@ with right_col:
                     for index, (name, url) in enumerate(retailer_items):
                         with columns[index % 3]:
                             st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Offers are shown only when the seller name matches a recognised retailer and the product link leads directly to that retailer. Marketplace platform recognition does not independently verify third-party merchants.")
+        st.caption("Offers are shown only when the shopping provider supplies a named, recognised retailer and a product link. Marketplace names identify the platform, not necessarily the individual third-party merchant; check the merchant details on the retailer page before purchase.")
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
