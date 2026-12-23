@@ -83,6 +83,49 @@ def numeric_price(item):
         return None
 
 
+TRUSTED_STORE_DOMAINS = {
+    "amazon.in": "Amazon India", "flipkart.com": "Flipkart",
+    "croma.com": "Croma", "reliancedigital.in": "Reliance Digital",
+    "vijaysales.com": "Vijay Sales", "apple.com": "Apple",
+    "tatacliq.com": "Tata CLiQ", "myntra.com": "Myntra",
+    "ajio.com": "AJIO", "nykaa.com": "Nykaa",
+    "bigbasket.com": "BigBasket", "jiomart.com": "JioMart",
+    "blinkit.com": "Blinkit", "zepto.com": "Zepto",
+    "decathlon.in": "Decathlon", "firstcry.com": "FirstCry",
+    "meesho.com": "Meesho", "snapdeal.com": "Snapdeal",
+    "pepperfry.com": "Pepperfry", "ikea.com": "IKEA",
+    "boat-lifestyle.com": "boAt", "samsung.com": "Samsung",
+    "mi.com": "Xiaomi", "oneplus.in": "OnePlus",
+}
+
+
+def identify_store(source, url):
+    source_lower = str(source or "").strip().lower()
+    for domain, display_name in TRUSTED_STORE_DOMAINS.items():
+        if domain.split(".")[0] in source_lower:
+            return display_name
+    try:
+        from urllib.parse import urlparse
+        host = (urlparse(str(url or "")).hostname or "").lower()
+        host = host[4:] if host.startswith("www.") else host
+        for domain, display_name in TRUSTED_STORE_DOMAINS.items():
+            if host == domain or host.endswith("." + domain):
+                return display_name
+    except Exception:
+        pass
+    return None
+
+
+def is_suspicious_offer(query, title, price):
+    if price is None or price <= 0:
+        return True
+    text = (str(query) + " " + str(title)).lower()
+    phone_terms = ("iphone", "smartphone", "mobile phone", "galaxy s", "pixel", "oneplus")
+    if any(term in text for term in phone_terms) and price < 3000:
+        return True
+    return False
+
+
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_shopping_results(query, api_key, provider):
     endpoint = "https://www.searchapi.io/api/v1/search" if provider == "searchapi" else "https://serpapi.com/search.json"
@@ -97,15 +140,23 @@ def fetch_shopping_results(query, api_key, provider):
         raise RuntimeError(payload["error"])
     rows = []
     for item in payload.get("shopping_results", []):
+        url = item.get("product_link") or item.get("link")
+        store = identify_store(item.get("source"), url)
+        if not store:
+            continue
+        price = numeric_price(item)
+        title = item.get("title", "Product")
+        if is_suspicious_offer(query, title, price):
+            continue
         rows.append({
-            "title": item.get("title", "Product"),
-            "store": item.get("source", "Unknown seller"),
-            "price": numeric_price(item),
+            "title": title,
+            "store": store,
+            "price": price,
             "display_price": item.get("price", "Price unavailable"),
             "rating": item.get("rating"),
             "reviews": item.get("reviews"),
             "delivery": item.get("delivery", ""),
-            "url": item.get("product_link") or item.get("link"),
+            "url": url,
             "thumbnail": item.get("thumbnail"),
         })
     rows.sort(key=lambda row: row["price"] if row["price"] is not None else float("inf"))
@@ -283,7 +334,7 @@ with right_col:
                     for index, (name, url) in enumerate(retailer_items):
                         with columns[index % 3]:
                             st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Retailer links open each seller's own search. Confirm final price, stock and delivery on the seller's website.")
+        st.caption("Price results from unidentified sellers and unusually low smartphone listings are filtered out. This reduces suspicious offers but cannot guarantee every marketplace listing is genuine. Check seller ratings, warranty and return policy before buying.")
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
