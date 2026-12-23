@@ -70,6 +70,36 @@ div[data-testid="stFormSubmitButton"] button p {
 .hero h1 {color:white; margin:0; font-size:1.8rem;}
 .hero p {color:#e6efff; margin:.2rem 0 0 0;}
 .product-title {font-weight:700; min-height:3rem;}
+
+/* Mobile-only layout polish: keep the desktop two-column design unchanged. */
+@media (max-width: 768px) {
+    .block-container {
+        padding-left: .75rem !important;
+        padding-right: .75rem !important;
+        padding-top: .45rem !important;
+    }
+    .hero {
+        padding: .85rem 1rem;
+        border-radius: 12px;
+    }
+    .hero h1 {font-size: 1.45rem;}
+    .hero p {font-size: .88rem;}
+    [data-testid="stVerticalBlock"] {gap: .65rem;}
+    [data-testid="stHorizontalBlock"] {gap: .55rem !important;}
+    [data-testid="stImage"] img {
+        max-height: 145px;
+        object-fit: cover;
+    }
+    [data-testid="stButton"] button,
+    [data-testid="stLinkButton"] a,
+    [data-testid="stFormSubmitButton"] button {
+        min-height: 2.45rem;
+        padding: .35rem .55rem;
+        white-space: normal;
+    }
+    h1, h2, h3 {line-height: 1.2 !important;}
+    [data-testid="stExpander"] summary {font-size: .95rem;}
+}
 </style>
 <div class="hero"><h1>🛍️ PriceWise</h1><p>Discover products from shopping websites. Compare offers and shop smarter.</p></div>
 """.replace("__PAGE_BG__", page_bg).replace("__TEXT_COLOR__", text_color).replace("__PANEL_BG__", panel_bg).replace("__MUTED_COLOR__", muted_color).replace("__BORDER_COLOR__", border_color).replace("__BUTTON_BG__", button_bg).replace("__BUTTON_HOVER__", button_hover), unsafe_allow_html=True)
