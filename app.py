@@ -521,17 +521,19 @@ with right_col:
             "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
             "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
         }
-        for group_name, group_items in discovery_groups.items():
-            with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=False):
-                st.image(discovery_images[group_name], use_container_width=True)
-                suggestion_columns = st.columns(3)
-                for item_index, product_idea in enumerate(group_items):
-                    with suggestion_columns[item_index % 3]:
-                        if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
-                            st.session_state.pricewise_active_query = product_idea
-                            st.session_state.pricewise_search_submitted = True
-                            st.session_state.selected_category = ""
-                            st.rerun()
+        discovery_columns = st.columns(2)
+        for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
+            with discovery_columns[group_index % 2]:
+                with st.container(border=True):
+                    st.image(discovery_images[group_name], use_container_width=True)
+                    st.markdown("**" + group_name + "**")
+                    with st.expander(str(len(group_items)) + " product ideas", expanded=False):
+                        for item_index, product_idea in enumerate(group_items):
+                            if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
+                                st.session_state.pricewise_active_query = product_idea
+                                st.session_state.pricewise_search_submitted = True
+                                st.session_state.selected_category = ""
+                                st.rerun()
         st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
 
 
