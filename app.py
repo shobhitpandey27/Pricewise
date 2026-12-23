@@ -131,6 +131,36 @@ def get_provider_credentials():
     return "", ""
 
 
+def numeric_value(value):
+    """Parse a numeric rating/review count supplied by the shopping provider."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    cleaned = re.sub(r"[^0-9.]", "", str(value or "").replace(",", ""))
+    try:
+        return float(cleaned) if cleaned else None
+    except ValueError:
+        return None
+
+
+def is_electronics_query(query):
+    terms = (
+        "phone", "iphone", "smartphone", "mobile", "laptop", "computer",
+        "tablet", "ipad", "headphone", "earbud", "earphone", "watch",
+        "tv", "television", "monitor", "camera", "speaker", "processor",
+        "gpu", "graphics card", "keyboard", "mouse", "ssd", "electronics",
+    )
+    lowered = str(query or "").lower()
+    return any(term in lowered for term in terms)
+
+
+def title_similarity(left, right):
+    left_words = set(re.findall(r"[a-z0-9]+", str(left or "").lower()))
+    right_words = set(re.findall(r"[a-z0-9]+", str(right or "").lower()))
+    if not left_words or not right_words:
+        return 0.0
+    return len(left_words & right_words) / max(1, len(left_words | right_words))
+
+
 def numeric_price(item):
     value = item.get("extracted_price")
     if isinstance(value, (int, float)):
@@ -285,6 +315,32 @@ def fetch_shopping_results(query, api_key, provider):
         })
     rows.sort(key=lambda row: row["price"] if row["price"] is not None else float("inf"))
     return rows
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def fetch_smart_alternatives(query, api_key, provider, budget, baseline_rating, original_titles):
+    """Find lower/equal-priced electronics with stronger provider-supplied ratings."""
+    candidates = fetch_shopping_results("best alternatives to " + query + " India", api_key, provider)
+    picked = []
+    for item in candidates:
+        price = item.get("price")
+        rating = numeric_value(item.get("rating"))
+        if price is None or price > budget or rating is None:
+            continue
+        if any(title_similarity(item.get("title"), title) >= 0.60 for title in original_titles):
+            continue
+        if baseline_rating is not None and rating <= baseline_rating:
+            continue
+        picked.append(item)
+    picked.sort(
+        key=lambda item: (
+            numeric_value(item.get("rating")) or 0,
+            numeric_value(item.get("reviews")) or 0,
+            -(item.get("price") or 0),
+        ),
+        reverse=True,
+    )
+    return picked[:6]
 
 
 def retailer_links(query):
@@ -454,6 +510,38 @@ with right_col:
                                 unsafe_allow_html=True,
                             )
                         show_product_cards(results, "search")
+                        if is_electronics_query(active_query) and priced:
+                            st.markdown("### ✨ Smart alternatives")
+                            st.caption("PriceWise looks for other electronics at or below the lowest listed price, then prioritises products with stronger shopping-provider ratings. Ratings are not a substitute for checking technical specifications.")
+                            baseline_rating_values = [
+                                numeric_value(item.get("rating")) for item in results
+                                if numeric_value(item.get("rating")) is not None
+                            ]
+                            baseline_rating = max(baseline_rating_values) if baseline_rating_values else None
+                            original_titles = [item.get("title", "") for item in results]
+                            with st.spinner("Looking for better-rated alternatives in your budget..."):
+                                alternatives = fetch_smart_alternatives(
+                                    active_query,
+                                    api_key,
+                                    provider,
+                                    best["price"],
+                                    baseline_rating,
+                                    original_titles,
+                                )
+                            if alternatives:
+                                if baseline_rating is None:
+                                    st.info("The searched listings did not include usable ratings, so these are lower-priced alternatives with available ratings—not confirmed better-rated choices.")
+                                else:
+                                    st.caption("Alternatives are at or below ₹{:,.2f} and have a higher provider-supplied rating than the searched listings.".format(best["price"]))
+                                show_product_cards(alternatives, "smart_alternatives")
+                                for alternative in alternatives:
+                                    rating = numeric_value(alternative.get("rating"))
+                                    reviews = numeric_value(alternative.get("reviews"))
+                                    if rating is not None:
+                                        review_label = "{:,.0f} reviews".format(reviews) if reviews is not None else "review count unavailable"
+                                        st.caption("{} · Rating: {:.1f}/5 · {}".format(alternative.get("title", "Alternative"), rating, review_label))
+                            else:
+                                st.info("No suitable lower/equal-priced alternative with a usable rating was found in the current shopping results. This does not mean no alternatives exist.")
                     else:
                         st.info("The shopping provider returned no listings that PriceWise could match to a supported store and product link. Try a shorter product name, or use the retailer search links below.")
                 except requests.RequestException as exc:
