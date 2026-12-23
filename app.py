@@ -524,7 +524,7 @@ with right_col:
                 "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
             }
             for group_name, group_items in discovery_groups.items():
-                with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=(group_name == "Electronics")):
+                with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=False):
                     st.image(discovery_images[group_name], use_container_width=True)
                     suggestion_columns = st.columns(3)
                     for item_index, product_idea in enumerate(group_items):
