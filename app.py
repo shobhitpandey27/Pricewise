@@ -240,10 +240,12 @@ def is_suspicious_offer(query, title, price):
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_shopping_results(query, api_key, provider):
+    # Normalize common brand/model spacing so "i phone 16" searches as "iPhone 16".
+    search_query = re.sub(r"\bi\s+phone\b", "iphone", str(query), flags=re.IGNORECASE)
     endpoint = "https://www.searchapi.io/api/v1/search" if provider == "searchapi" else "https://serpapi.com/search.json"
     response = requests.get(
         endpoint,
-        params={"engine": "google_shopping", "q": query, "gl": "in", "hl": "en", "api_key": api_key},
+        params={"engine": "google_shopping", "q": search_query, "gl": "in", "hl": "en", "api_key": api_key},
         timeout=25,
     )
     response.raise_for_status()
