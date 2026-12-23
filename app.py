@@ -32,6 +32,8 @@ panel_bg = "#1b2638" if is_dark else "#f8fafc"
 text_color = "#f1f5f9" if is_dark else "#172033"
 muted_color = "#b6c2d2" if is_dark else "#65748b"
 border_color = "#35445b" if is_dark else "#e5e7eb"
+button_bg = "#26364d" if is_dark else "#ffffff"
+button_hover = "#344a67" if is_dark else "#f1f5f9"
 
 st.markdown("""
 <style>
@@ -44,14 +46,33 @@ footer {visibility: hidden !important;}
 [data-testid="stCaptionContainer"], .note {color: __MUTED_COLOR__ !important;}
 [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"], [data-testid="stForm"] {background: __PANEL_BG__; border-color: __BORDER_COLOR__ !important;}
 input, textarea, [data-baseweb="select"] > div {background: __PANEL_BG__ !important; color: __TEXT_COLOR__ !important;}
-div[data-testid="stButton"] button, div[data-testid="stLinkButton"] a {border-color: __BORDER_COLOR__; color: __TEXT_COLOR__;}
+/* Keep every interactive button readable in both themes. */
+div[data-testid="stButton"] button,
+div[data-testid="stLinkButton"] a,
+div[data-testid="stFormSubmitButton"] button {
+    background: __BUTTON_BG__ !important;
+    color: __TEXT_COLOR__ !important;
+    border: 1px solid __BORDER_COLOR__ !important;
+}
+div[data-testid="stButton"] button:hover,
+div[data-testid="stLinkButton"] a:hover,
+div[data-testid="stFormSubmitButton"] button:hover {
+    background: __BUTTON_HOVER__ !important;
+    color: __TEXT_COLOR__ !important;
+    border-color: __MUTED_COLOR__ !important;
+}
+div[data-testid="stButton"] button p,
+div[data-testid="stLinkButton"] a p,
+div[data-testid="stFormSubmitButton"] button p {
+    color: __TEXT_COLOR__ !important;
+}
 .hero {padding: 1rem 1.4rem; border-radius: 16px; background: linear-gradient(120deg,#14213d,#2457a7); color: white; margin-bottom: .6rem;}
 .hero h1 {color:white; margin:0; font-size:1.8rem;}
 .hero p {color:#e6efff; margin:.2rem 0 0 0;}
 .product-title {font-weight:700; min-height:3rem;}
 </style>
 <div class="hero"><h1>🛍️ PriceWise</h1><p>Discover products from shopping websites. Compare offers and shop smarter.</p></div>
-""".replace("__PAGE_BG__", page_bg).replace("__TEXT_COLOR__", text_color).replace("__PANEL_BG__", panel_bg).replace("__MUTED_COLOR__", muted_color).replace("__BORDER_COLOR__", border_color), unsafe_allow_html=True)
+""".replace("__PAGE_BG__", page_bg).replace("__TEXT_COLOR__", text_color).replace("__PANEL_BG__", panel_bg).replace("__MUTED_COLOR__", muted_color).replace("__BORDER_COLOR__", border_color).replace("__BUTTON_BG__", button_bg).replace("__BUTTON_HOVER__", button_hover), unsafe_allow_html=True)
 
 from retailers import RETAILERS
 
