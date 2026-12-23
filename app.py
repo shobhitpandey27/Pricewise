@@ -1,6 +1,6 @@
 import os
 import re
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlparse
 
 import requests
 import streamlit as st
@@ -100,14 +100,22 @@ TRUSTED_STORE_DOMAINS = {
 
 
 def identify_store(source, url):
-    """Identify the platform/retailer label; this alone does NOT verify a seller."""
-    source_lower = str(source or "").strip().lower()
-    if not source_lower or not url:
-        return None
+    """Identify known marketplaces from provider source text or product URL."""
+    source_lower = re.sub(r"[^a-z0-9]", "", str(source or "").lower())
+    host = (urlparse(str(url)).hostname or "").lower()
+    host = host.removeprefix("www.")
 
     for domain, display_name in TRUSTED_STORE_DOMAINS.items():
-        domain_name = domain.split(".")[0]
-        if source_lower in {display_name.lower(), domain.lower(), domain_name}:
+        domain_name = domain.split(".")[0].lower()
+        # Shopping aggregators sometimes return labels such as "Amazon.in -
+        # Electronics" rather than an exact source string.
+        if source_lower and (
+            source_lower == re.sub(r"[^a-z0-9]", "", display_name.lower())
+            or source_lower == re.sub(r"[^a-z0-9]", "", domain.lower())
+            or domain_name in source_lower
+        ):
+            return display_name
+        if host == domain or host.endswith("." + domain):
             return display_name
     return None
 
@@ -151,7 +159,11 @@ def fetch_shopping_results(query, api_key, provider):
     if payload.get("error"):
         raise RuntimeError(payload["error"])
     rows = []
-    for item in payload.get("shopping_results", []):
+    shopping_items = payload.get("shopping_results", [])
+    rejected_unknown_store = 0
+    rejected_missing_link = 0
+    rejected_suspicious_price = 0
+    for item in shopping_items:
         # Include offers from recognised shopping platforms even when the
         # aggregator does not expose the marketplace's individual seller-verification
         # flag. Unknown platforms remain excluded; never label these sellers verified.
@@ -161,11 +173,19 @@ def fetch_shopping_results(query, api_key, provider):
             if candidate_url and str(candidate_url).startswith(("https://", "http://")):
                 url = candidate_url
                 break
-        if not store or not url:
+        if not store:
+            rejected_unknown_store += 1
+            continue
+        if not url:
+            rejected_missing_link += 1
             continue
         price = numeric_price(item)
         title = item.get("title", "Product")
-        if is_suspicious_offer(query, title, price):
+        # Keep a valid marketplace listing even if the aggregator omits a
+        # parseable price; display it as unavailable rather than dropping it.
+        # Still reject zero/negative prices and implausibly cheap phone offers.
+        if price is not None and is_suspicious_offer(query, title, price):
+            rejected_suspicious_price += 1
             continue
         rows.append({
             "title": title,
@@ -336,7 +356,7 @@ with right_col:
                             st.success("Lowest returned price: ₹{:,.2f} at {}. Verify shipping, stock and final checkout price.".format(best["price"], best["store"]))
                         show_product_cards(results, "search")
                     else:
-                        st.info("No results returned. Try another product name.")
+                        st.info("The shopping provider returned no listings that PriceWise could match to a supported store and product link. Try a shorter product name, or use the retailer search links below.")
                 except requests.RequestException as exc:
                     st.error("Shopping provider request failed: {}".format(exc))
                 except (ValueError, RuntimeError) as exc:
