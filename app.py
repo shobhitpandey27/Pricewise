@@ -100,19 +100,33 @@ TRUSTED_STORE_DOMAINS = {
 
 
 def identify_store(source, url):
+    """Accept only offers whose seller name AND destination domain identify a known store.
+
+    This verifies the retailer/platform identity, not an individual marketplace
+    merchant. Unknown or mismatched seller/domain pairs are excluded.
+    """
+    from urllib.parse import urlparse
+
     source_lower = str(source or "").strip().lower()
-    for domain, display_name in TRUSTED_STORE_DOMAINS.items():
-        if domain.split(".")[0] in source_lower:
-            return display_name
+    if not source_lower or not url:
+        return None
+
     try:
-        from urllib.parse import urlparse
-        host = (urlparse(str(url or "")).hostname or "").lower()
-        host = host[4:] if host.startswith("www.") else host
-        for domain, display_name in TRUSTED_STORE_DOMAINS.items():
-            if host == domain or host.endswith("." + domain):
-                return display_name
+        host = (urlparse(str(url)).hostname or "").lower()
     except Exception:
-        pass
+        return None
+
+    host = host[4:] if host.startswith("www.") else host
+    for domain, display_name in TRUSTED_STORE_DOMAINS.items():
+        host_matches = host == domain or host.endswith("." + domain)
+        source_matches = (
+            domain in source_lower
+            or display_name.lower() in source_lower
+            or source_lower in display_name.lower()
+        )
+        if host_matches and source_matches:
+            return display_name
+
     return None
 
 
