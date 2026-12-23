@@ -84,7 +84,8 @@ div[data-testid="stFormSubmitButton"] button p {
     }
     .hero h1 {font-size: 1.45rem;}
     .hero p {font-size: .88rem;}
-    [data-testid="stVerticalBlock"] {gap: .65rem;}
+    [data-testid="stVerticalBlock"] {gap: .4rem;}
+    hr {margin: .2rem 0 !important;}
     [data-testid="stHorizontalBlock"] {gap: .55rem !important;}
     [data-testid="stImage"] img {
         max-height: 145px;
@@ -361,7 +362,6 @@ with left_col:
         st.session_state.selected_category = ""
         st.session_state.pricewise_active_query = query.strip()
 
-    st.divider()
     with st.expander("Browse categories", expanded=False):
         st.markdown("#### You might find what you’re looking for here")
         st.caption("Choose a category to explore.")
@@ -377,7 +377,6 @@ with left_col:
                         st.session_state.pricewise_search_submitted = False
                         st.rerun()
 
-    st.divider()
     with st.expander("Custom product search", expanded=False):
         st.markdown("#### Custom product")
         st.caption("Can't find it in a category? Search for any product by name.")
