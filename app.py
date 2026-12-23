@@ -240,10 +240,13 @@ def is_suspicious_offer(query, title, price):
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_shopping_results(query, api_key, provider):
+    # Correct common spacing variants without changing the user's visible query.
+    search_query = re.sub(r"\\bi\\s+phone\\b", "iphone", str(query), flags=re.IGNORECASE)
+    search_query = re.sub(r"\\b(ear\s*buds)\\b", "earbuds", search_query, flags=re.IGNORECASE)
     endpoint = "https://www.searchapi.io/api/v1/search" if provider == "searchapi" else "https://serpapi.com/search.json"
     response = requests.get(
         endpoint,
-        params={"engine": "google_shopping", "q": query, "gl": "in", "hl": "en", "api_key": api_key},
+        params={"engine": "google_shopping", "q": search_query, "gl": "in", "hl": "en", "api_key": api_key},
         timeout=25,
     )
     response.raise_for_status()
@@ -278,12 +281,15 @@ def fetch_shopping_results(query, api_key, provider):
             url,
             item.get("domain"),
         )
-        if not store:
-            rejected_unknown_store += 1
-            continue
         if not url:
             rejected_missing_link += 1
             continue
+        # Keep listings with a usable product/Shopping link even when the
+        # provider omits merchant metadata. Clearly label the store as unknown;
+        # do not imply that the seller or marketplace has been verified.
+        if not store:
+            rejected_unknown_store += 1
+            store = "Marketplace not identified"
         price = numeric_price(item)
         title = item.get("title", "Product")
 
@@ -562,7 +568,7 @@ with right_col:
                     for index, (name, url) in enumerate(retailer_items):
                         with columns[index % 3]:
                             st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Results are limited to recognised shopping platforms. Individual seller details are shown when the provider supplies them; otherwise they are marked unavailable. PriceWise does not claim a seller is verified unless the marketplace provides reliable verification data. Check seller details and return terms on the marketplace before buying.")
+        st.caption("PriceWise shows listings with usable shopping links. If the provider does not identify the marketplace, it is labelled Marketplace not identified; seller verification is never assumed. Check the seller, product model, stock and return terms before buying.")
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
