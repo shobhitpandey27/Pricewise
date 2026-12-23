@@ -1,5 +1,6 @@
 import os
 import re
+import html
 from urllib.parse import quote_plus, urlparse
 
 import requests
@@ -446,7 +447,12 @@ with right_col:
                         priced = [item for item in results if item["price"] is not None]
                         if priced:
                             best = priced[0]
-                            st.success("Lowest returned price: ₹{:,.2f} at {}. Verify shipping, stock and final checkout price.".format(best["price"], best["store"]))
+                            st.markdown(
+                                '<div style="background: ' + success_bg + '; color: ' + success_text + '; border: 2px solid ' + success_border + '; border-radius: 12px; padding: 14px 16px; font-weight: 700; line-height: 1.5;">'
+                                + 'Lowest returned price: ₹{:,.2f} at {}. Verify shipping, stock and final checkout price.'.format(best["price"], html.escape(str(best["store"])))
+                                + '</div>',
+                                unsafe_allow_html=True,
+                            )
                         show_product_cards(results, "search")
                     else:
                         st.info("The shopping provider returned no listings that PriceWise could match to a supported store and product link. Try a shorter product name, or use the retailer search links below.")
