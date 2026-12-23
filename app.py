@@ -331,8 +331,21 @@ with right_col:
                 "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
             ],
         }
+        discovery_images = {
+            "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
+            "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
+            "Clothing & fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
+            "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
+            "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
+            "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
+            "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
+            "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
+            "Books & stationery": "https://images.unsplash.com/photo-150 кітап?w=900&auto=format&fit=crop",
+            "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
+        }
         for group_name, group_items in discovery_groups.items():
             with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=(group_name == "Electronics")):
+                st.image(discovery_images[group_name], use_container_width=True)
                 suggestion_columns = st.columns(3)
                 for item_index, product_idea in enumerate(group_items):
                     with suggestion_columns[item_index % 3]:
