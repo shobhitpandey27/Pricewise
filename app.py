@@ -362,31 +362,33 @@ with left_col:
         st.session_state.pricewise_active_query = query.strip()
 
     st.divider()
-    st.markdown("#### You might find what you’re looking for here")
-    st.caption("Choose a category to explore.")
-
-    category_columns = st.columns(2)
-    for index, (category_name, category_query, image_url) in enumerate(featured_categories):
-        with category_columns[index % 2]:
-            with st.container(border=True):
-                st.image(image_url, use_container_width=True)
-                st.caption("**" + category_name + "**")
-                if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
-                    st.session_state.selected_category = category_name
-                    st.session_state.pricewise_search_submitted = False
-                    st.rerun()
+    with st.expander("Browse categories", expanded=False):
+        st.markdown("#### You might find what you’re looking for here")
+        st.caption("Choose a category to explore.")
+    
+        category_columns = st.columns(2)
+        for index, (category_name, category_query, image_url) in enumerate(featured_categories):
+            with category_columns[index % 2]:
+                with st.container(border=True):
+                    st.image(image_url, use_container_width=True)
+                    st.caption("**" + category_name + "**")
+                    if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
+                        st.session_state.selected_category = category_name
+                        st.session_state.pricewise_search_submitted = False
+                        st.rerun()
 
     st.divider()
-    st.markdown("#### Custom product")
-    st.caption("Can't find it in a category? Search for any product by name.")
-    with st.form("custom_product_form"):
-        custom_query = st.text_input("Enter a custom product", placeholder="e.g. Samsung Galaxy S26, school bag...")
-        custom_clicked = st.form_submit_button("Find this product", use_container_width=True)
-    if custom_clicked and custom_query.strip():
-        st.session_state.pricewise_active_query = custom_query.strip()
-        st.session_state.pricewise_search_submitted = True
-        st.session_state.selected_category = ""
-        st.rerun()
+    with st.expander("Custom product search", expanded=False):
+        st.markdown("#### Custom product")
+        st.caption("Can't find it in a category? Search for any product by name.")
+        with st.form("custom_product_form"):
+            custom_query = st.text_input("Enter a custom product", placeholder="e.g. Samsung Galaxy S26, school bag...")
+            custom_clicked = st.form_submit_button("Find this product", use_container_width=True)
+        if custom_clicked and custom_query.strip():
+            st.session_state.pricewise_active_query = custom_query.strip()
+            st.session_state.pricewise_search_submitted = True
+            st.session_state.selected_category = ""
+            st.rerun()
 
     with st.expander("🛒 My cart (" + str(len(st.session_state.cart)) + ")"):
         if st.session_state.cart:
@@ -464,74 +466,76 @@ with right_col:
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
-        st.markdown("#### A few things you can discover")
-        st.caption("Explore 100 popular product ideas. Select any item to search current shopping offers.")
-        discovery_groups = {
-            "Electronics": [
-                "Apple iPhone 16", "Samsung Galaxy S25", "OnePlus 13", "Google Pixel 9", "iPad 10th Gen",
-                "Samsung Galaxy Tab S10", "Sony WH-1000XM5", "boAt Airdopes 141", "JBL Flip 6 Speaker", "Apple Watch Series 10",
-            ],
-            "Computers & accessories": [
-                "HP Pavilion Laptop", "Dell Inspiron 15", "Lenovo IdeaPad Slim 5", "MacBook Air M3", "ASUS TUF Gaming Laptop",
-                "Logitech Wireless Mouse", "Mechanical Gaming Keyboard", "Samsung  monitor", "Portable SSD 1TB", "USB-C Fast Charger",
-            ],
-            "Clothing & fashion": [
-                "Men's Casual T-Shirt", "Women's Kurti", "Men's Slim Fit Jeans", "Women's Denim Jeans", "Men's Running Jacket",
-                "Women's Summer Dress", "Cotton Saree", "Men's Formal Shirt", "Hoodie for Men", "Women's Leggings",
-            ],
-            "Shoes & accessories": [
-                "Nike Running Shoes", "Adidas Sneakers", "Puma Sports Shoes", "Men's Formal Shoes", "Women's Sandals",
-                "Casual Backpack", "Laptop Backpack", "Leather Wallet", "Sunglasses", "Smart Watch Strap",
-            ],
-            "Food & groceries": [
-                "Basmati Rice 5kg", "Aashirvaad Atta 5kg", "Fortune Sunflower Oil 1L", "Tata Salt 1kg", "Amul Butter 500g",
-                "Almonds 500g", "Cashew Nuts 500g", "Green Tea Bags", "Peanut Butter 1kg", "Protein Oats 1kg",
-            ],
-            "Home & kitchen": [
-                "Prestige Pressure Cooker", "Philips Air Fryer", "Mixer Grinder 750W", "Electric Kettle", "Non-stick Cookware Set",
-                "Bedsheet Double Bed", "Memory Foam Pillow", "LED Desk Lamp", "Water Purifier", "Robot Vacuum Cleaner",
-            ],
-            "Beauty & personal care": [
-                "Sunscreen SPF 50", "Face Moisturizer", "Vitamin C Face Serum", "Shampoo  sachet pack", "Hair Dryer",
-                "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
-            ],
-            "Sports & fitness": [
-                "Yonex Badminton Racket", "Cricket Bat", "Football Size 5", "Cosco Basketball", "Yoga Mat",
-                "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet", "Skipping Rope",
-            ],
-            "Books & stationery": [
-                "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
-                "Scientific Calculator", "School Backpack", "Drawing Colour Pencils", "Sticky Notes Pack", "Desk Organizer",
-            ],
-            "Toys & baby": [
-                "LEGO Building Set", "Remote Control Car", "Board Games for Family", "Soft Toy Teddy Bear", "Baby Diaper Pack",
-                "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
-            ],
-        }
-        discovery_images = {
-            "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
-            "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
-            "Clothing & fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
-            "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
-            "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
-            "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
-            "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
-            "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
-            "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
-            "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
-        }
-        for group_name, group_items in discovery_groups.items():
-            with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=(group_name == "Electronics")):
-                st.image(discovery_images[group_name], use_container_width=True)
-                suggestion_columns = st.columns(3)
-                for item_index, product_idea in enumerate(group_items):
-                    with suggestion_columns[item_index % 3]:
-                        if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
-                            st.session_state.pricewise_active_query = product_idea
-                            st.session_state.pricewise_search_submitted = True
-                            st.session_state.selected_category = ""
-                            st.rerun()
-        st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
+        with st.expander("Browse 100 product ideas", expanded=False):
+            st.markdown("#### A few things you can discover")
+            st.caption("Explore 100 popular product ideas. Select any item to search current shopping offers.")
+            discovery_groups = {
+                "Electronics": [
+                    "Apple iPhone 16", "Samsung Galaxy S25", "OnePlus 13", "Google Pixel 9", "iPad 10th Gen",
+                    "Samsung Galaxy Tab S10", "Sony WH-1000XM5", "boAt Airdopes 141", "JBL Flip 6 Speaker", "Apple Watch Series 10",
+                ],
+                "Computers & accessories": [
+                    "HP Pavilion Laptop", "Dell Inspiron 15", "Lenovo IdeaPad Slim 5", "MacBook Air M3", "ASUS TUF Gaming Laptop",
+                    "Logitech Wireless Mouse", "Mechanical Gaming Keyboard", "Samsung  monitor", "Portable SSD 1TB", "USB-C Fast Charger",
+                ],
+                "Clothing & fashion": [
+                    "Men's Casual T-Shirt", "Women's Kurti", "Men's Slim Fit Jeans", "Women's Denim Jeans", "Men's Running Jacket",
+                    "Women's Summer Dress", "Cotton Saree", "Men's Formal Shirt", "Hoodie for Men", "Women's Leggings",
+                ],
+                "Shoes & accessories": [
+                    "Nike Running Shoes", "Adidas Sneakers", "Puma Sports Shoes", "Men's Formal Shoes", "Women's Sandals",
+                    "Casual Backpack", "Laptop Backpack", "Leather Wallet", "Sunglasses", "Smart Watch Strap",
+                ],
+                "Food & groceries": [
+                    "Basmati Rice 5kg", "Aashirvaad Atta 5kg", "Fortune Sunflower Oil 1L", "Tata Salt 1kg", "Amul Butter 500g",
+                    "Almonds 500g", "Cashew Nuts 500g", "Green Tea Bags", "Peanut Butter 1kg", "Protein Oats 1kg",
+                ],
+                "Home & kitchen": [
+                    "Prestige Pressure Cooker", "Philips Air Fryer", "Mixer Grinder 750W", "Electric Kettle", "Non-stick Cookware Set",
+                    "Bedsheet Double Bed", "Memory Foam Pillow", "LED Desk Lamp", "Water Purifier", "Robot Vacuum Cleaner",
+                ],
+                "Beauty & personal care": [
+                    "Sunscreen SPF 50", "Face Moisturizer", "Vitamin C Face Serum", "Shampoo  sachet pack", "Hair Dryer",
+                    "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
+                ],
+                "Sports & fitness": [
+                    "Yonex Badminton Racket", "Cricket Bat", "Football Size 5", "Cosco Basketball", "Yoga Mat",
+                    "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet", "Skipping Rope",
+                ],
+                "Books & stationery": [
+                    "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
+                    "Scientific Calculator", "School Backpack", "Drawing Colour Pencils", "Sticky Notes Pack", "Desk Organizer",
+                ],
+                "Toys & baby": [
+                    "LEGO Building Set", "Remote Control Car", "Board Games for Family", "Soft Toy Teddy Bear", "Baby Diaper Pack",
+                    "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
+                ],
+            }
+            discovery_images = {
+                "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
+                "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
+                "Clothing & fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
+                "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
+                "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
+                "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
+                "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
+                "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
+                "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
+                "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
+            }
+            for group_name, group_items in discovery_groups.items():
+                with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=(group_name == "Electronics")):
+                    st.image(discovery_images[group_name], use_container_width=True)
+                    suggestion_columns = st.columns(3)
+                    for item_index, product_idea in enumerate(group_items):
+                        with suggestion_columns[item_index % 3]:
+                            if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
+                                st.session_state.pricewise_active_query = product_idea
+                                st.session_state.pricewise_search_submitted = True
+                                st.session_state.selected_category = ""
+                                st.rerun()
+            st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
+
 
 with st.expander("How coverage works"):
     st.write("PriceWise uses SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. Retailer links are search shortcuts. Featured listings and combined prices depend on provider indexing, retailer access, location and availability. No service can guarantee every product on every shopping app. Direct retailer APIs and approved feeds can be added individually.")
