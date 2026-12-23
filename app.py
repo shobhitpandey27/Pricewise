@@ -362,7 +362,7 @@ with left_col:
         st.session_state.selected_category = ""
         st.session_state.pricewise_active_query = query.strip()
 
-    with st.expander("Browse categories", expanded=False):
+    with st.expander("Browse categories", expanded=True):
         st.markdown("#### You might find what you’re looking for here")
         st.caption("Choose a category to explore.")
     
