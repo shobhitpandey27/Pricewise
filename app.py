@@ -288,19 +288,60 @@ with right_col:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
         st.markdown("#### A few things you can discover")
-        sample_items = [
-            ("Smartphones & gadgets", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&auto=format&fit=crop"),
-            ("Fashion & clothing", "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&auto=format&fit=crop"),
-            ("Fresh food & groceries", "https://images.unsplash.com/photo-1542838132-92c53300491e?w=700&auto=format&fit=crop"),
-            ("Sports & fitness", "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=700&auto=format&fit=crop"),
-        ]
-        sample_columns = st.columns(2)
-        for index, (sample_name, sample_image) in enumerate(sample_items):
-            with sample_columns[index % 2]:
-                with st.container(border=True):
-                    st.image(sample_image, use_container_width=True)
-                    st.caption("**" + sample_name + "**")
-        st.caption("These are illustrative category images, not live product listings or prices.")
+        st.caption("Explore 100 popular product ideas. Select any item to search current shopping offers.")
+        discovery_groups = {
+            "Electronics": [
+                "Apple iPhone 16", "Samsung Galaxy S25", "OnePlus 13", "Google Pixel 9", "iPad 10th Gen",
+                "Samsung Galaxy Tab S10", "Sony WH-1000XM5", "boAt Airdopes 141", "JBL Flip 6 Speaker", "Apple Watch Series 10",
+            ],
+            "Computers & accessories": [
+                "HP Pavilion Laptop", "Dell Inspiron 15", "Lenovo IdeaPad Slim 5", "MacBook Air M3", "ASUS TUF Gaming Laptop",
+                "Logitech Wireless Mouse", "Mechanical Gaming Keyboard", "Samsung  monitor", "Portable SSD 1TB", "USB-C Fast Charger",
+            ],
+            "Clothing & fashion": [
+                "Men's Casual T-Shirt", "Women's Kurti", "Men's Slim Fit Jeans", "Women's Denim Jeans", "Men's Running Jacket",
+                "Women's Summer Dress", "Cotton Saree", "Men's Formal Shirt", "Hoodie for Men", "Women's Leggings",
+            ],
+            "Shoes & accessories": [
+                "Nike Running Shoes", "Adidas Sneakers", "Puma Sports Shoes", "Men's Formal Shoes", "Women's Sandals",
+                "Casual Backpack", "Laptop Backpack", "Leather Wallet", "Sunglasses", "Smart Watch Strap",
+            ],
+            "Food & groceries": [
+                "Basmati Rice 5kg", "Aashirvaad Atta 5kg", "Fortune Sunflower Oil 1L", "Tata Salt 1kg", "Amul Butter 500g",
+                "Almonds 500g", "Cashew Nuts 500g", "Green Tea Bags", "Peanut Butter 1kg", "Protein Oats 1kg",
+            ],
+            "Home & kitchen": [
+                "Prestige Pressure Cooker", "Philips Air Fryer", "Mixer Grinder 750W", "Electric Kettle", "Non-stick Cookware Set",
+                "Bedsheet Double Bed", "Memory Foam Pillow", "LED Desk Lamp", "Water Purifier", "Robot Vacuum Cleaner",
+            ],
+            "Beauty & personal care": [
+                "Sunscreen SPF 50", "Face Moisturizer", "Vitamin C Face Serum", "Shampoo  sachet pack", "Hair Dryer",
+                "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
+            ],
+            "Sports & fitness": [
+                "Yonex Badminton Racket", "Cricket Bat", "Football Size 5", "Cosco Basketball", "Yoga Mat",
+                "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet", "Skipping Rope",
+            ],
+            "Books & stationery": [
+                "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
+                "Scientific Calculator", "School Backpack", "Drawing Colour Pencils", "Sticky Notes Pack", "Desk Organizer",
+            ],
+            "Toys & baby": [
+                "LEGO Building Set", "Remote Control Car", "Board Games for Family", "Soft Toy Teddy Bear", "Baby Diaper Pack",
+                "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
+            ],
+        }
+        for group_name, group_items in discovery_groups.items():
+            with st.expander(group_name + " · " + str(len(group_items)) + " ideas", expanded=(group_name == "Electronics")):
+                suggestion_columns = st.columns(3)
+                for item_index, product_idea in enumerate(group_items):
+                    with suggestion_columns[item_index % 3]:
+                        if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
+                            st.session_state.pricewise_active_query = product_idea
+                            st.session_state.pricewise_search_submitted = True
+                            st.session_state.selected_category = ""
+                            st.rerun()
+        st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
 
 with st.expander("How coverage works"):
     st.write("PriceWise uses SearchApi's Google Shopping results when configured, with SerpApi supported as a fallback. Retailer links are search shortcuts. Featured listings and combined prices depend on provider indexing, retailer access, location and availability. No service can guarantee every product on every shopping app. Direct retailer APIs and approved feeds can be added individually.")
