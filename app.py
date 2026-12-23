@@ -160,9 +160,18 @@ def fetch_shopping_results(query, api_key, provider):
         raise RuntimeError(payload["error"])
     rows = []
     for item in payload.get("shopping_results", []):
-        url = item.get("product_link") or item.get("link")
-        store = identify_store(item.get("source"), url)
-        if not store:
+        # Shopping APIs may return both a Google tracking URL and a merchant URL.
+        # Test each candidate and keep only a direct destination on a recognised
+        # retailer domain whose identity also matches the provider's seller name.
+        url = None
+        store = None
+        for candidate_url in (item.get("link"), item.get("product_link")):
+            candidate_store = identify_store(item.get("source"), candidate_url)
+            if candidate_store:
+                url = candidate_url
+                store = candidate_store
+                break
+        if not store or not url:
             continue
         price = numeric_price(item)
         title = item.get("title", "Product")
@@ -354,7 +363,7 @@ with right_col:
                     for index, (name, url) in enumerate(retailer_items):
                         with columns[index % 3]:
                             st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Price results from unidentified sellers and unusually low smartphone listings are filtered out. This reduces suspicious offers but cannot guarantee every marketplace listing is genuine. Check seller ratings, warranty and return policy before buying.")
+        st.caption("Offers are shown only when the seller name matches a recognised retailer and the product link leads directly to that retailer. Marketplace platform recognition does not independently verify third-party merchants.")
     else:
         st.subheader("Explore PriceWise")
         st.write("Search for a product on the left, or choose a category to see available products here.")
