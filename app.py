@@ -34,6 +34,9 @@ muted_color = "#b6c2d2" if is_dark else "#65748b"
 border_color = "#35445b" if is_dark else "#e5e7eb"
 button_bg = "#26364d" if is_dark else "#ffffff"
 button_hover = "#344a67" if is_dark else "#f1f5f9"
+success_bg = "#123b2b" if is_dark else "#ecfdf5"
+success_text = "#d1fae5" if is_dark else "#14532d"
+success_border = "#236344" if is_dark else "#a7f3d0"
 
 st.markdown("""
 <style>
@@ -44,6 +47,10 @@ footer {visibility: hidden !important;}
 [data-testid="stHeader"] {background: __PAGE_BG__;}
 [data-testid="stMarkdownContainer"], [data-testid="stText"], label, p, h1, h2, h3, h4, li {color: __TEXT_COLOR__;}
 [data-testid="stCaptionContainer"], .note {color: __MUTED_COLOR__ !important;}
+/* Keep the lowest-price success message readable in dark and light themes. */
+div[data-testid="stAlert"] {background: __SUCCESS_BG__ !important; border: 1px solid __SUCCESS_BORDER__ !important; border-radius: 12px;}
+div[data-testid="stAlert"] [data-testid="stMarkdownContainer"], div[data-testid="stAlert"] [data-testid="stMarkdownContainer"] p {color: __SUCCESS_TEXT__ !important;}
+div[data-testid="stAlert"] svg {fill: __SUCCESS_TEXT__ !important; color: __SUCCESS_TEXT__ !important;}
 [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"], [data-testid="stForm"] {background: __PANEL_BG__; border-color: __BORDER_COLOR__ !important;}
 input, textarea, [data-baseweb="select"] > div {background: __PANEL_BG__ !important; color: __TEXT_COLOR__ !important;}
 /* Keep every interactive button readable in both themes. */
@@ -103,7 +110,7 @@ div[data-testid="stFormSubmitButton"] button p {
 }
 </style>
 <div class="hero"><h1>🛍️ PriceWise</h1><p>Discover products from shopping websites. Compare offers and shop smarter.</p></div>
-""".replace("__PAGE_BG__", page_bg).replace("__TEXT_COLOR__", text_color).replace("__PANEL_BG__", panel_bg).replace("__MUTED_COLOR__", muted_color).replace("__BORDER_COLOR__", border_color).replace("__BUTTON_BG__", button_bg).replace("__BUTTON_HOVER__", button_hover), unsafe_allow_html=True)
+""".replace("__PAGE_BG__", page_bg).replace("__TEXT_COLOR__", text_color).replace("__PANEL_BG__", panel_bg).replace("__MUTED_COLOR__", muted_color).replace("__BORDER_COLOR__", border_color).replace("__BUTTON_BG__", button_bg).replace("__BUTTON_HOVER__", button_hover).replace("__SUCCESS_BG__", success_bg).replace("__SUCCESS_TEXT__", success_text).replace("__SUCCESS_BORDER__", success_border), unsafe_allow_html=True)
 
 from retailers import RETAILERS
 
