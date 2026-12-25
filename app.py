@@ -907,17 +907,17 @@ with st.container(key="desktop_layout"):
                 ],
             }
             discovery_images = {
-                "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
-                "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
+                "Electronics": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&auto=format&fit=crop",
+                "Computers & accessories": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900&auto=format&fit=crop",
                 "Men": "https://images.unsplash.com/photo-1617114919297-3c8ddb01f599?w=900&auto=format&fit=crop",
-                "Ladies": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
-                "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
-                "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
-                "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
-                "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
+                "Ladies": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=900&auto=format&fit=crop",
+                "Shoes & accessories": "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=900&auto=format&fit=crop",
+                "Food & groceries": "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=900&auto=format&fit=crop",
+                "Home & kitchen": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=900&auto=format&fit=crop",
+                "Beauty & personal care": "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=900&auto=format&fit=crop",
                 "Sports": "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=900&auto=format&fit=crop",
                 "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
-                "Toy for baby": "https://images.unsplash.com/photo-1725297951080-47e72ef3f788?auto=format&fit=crop&w=900",
+                "Toy for baby": "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=900&auto=format&fit=crop",
             }
             discovery_columns = st.columns(2)
             for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
