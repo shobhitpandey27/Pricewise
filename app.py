@@ -864,9 +864,15 @@ with st.container(key="desktop_layout"):
                     "HP Pavilion Laptop", "Dell Inspiron 15", "Lenovo IdeaPad Slim 5", "MacBook Air M3", "ASUS TUF Gaming Laptop",
                     "Logitech Wireless Mouse", "Mechanical Gaming Keyboard", "Samsung  monitor", "Portable SSD 1TB", "USB-C Fast Charger",
                 ],
-                "Clothing & fashion": [
-                    "Men's Casual T-Shirt", "Women's Kurti", "Men's Slim Fit Jeans", "Women's Denim Jeans", "Men's Running Jacket",
-                    "Women's Summer Dress", "Cotton Saree", "Men's Formal Shirt", "Hoodie for Men", "Women's Leggings",
+                "Men": [
+                    "Men's Casual T-Shirt", "Men's Slim Fit Jeans", "Men's Formal Shirt", "Men's Hoodie",
+                    "Men's Kurta", "Men's Casual Shirt", "Men's Track Pants", "Men's Shorts",
+                    "Men's Sports Jacket", "Men's Ethnic Wear", "Men's Sneakers", "Men's Formal Shoes",
+                ],
+                "Ladies": [
+                    "Women's Kurti", "Women's Denim Jeans", "Women's Summer Dress", "Cotton Saree",
+                    "Women's Leggings", "Women's Tops", "Women's Ethnic Suit", "Women's Palazzo Pants",
+                    "Women's Handbag", "Women's Sandals", "Women's Sneakers", "Women's Nightwear",
                 ],
                 "Shoes & accessories": [
                     "Nike Running Shoes", "Adidas Sneakers", "Puma Sports Shoes", "Men's Formal Shoes", "Women's Sandals",
@@ -903,7 +909,8 @@ with st.container(key="desktop_layout"):
             discovery_images = {
                 "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
                 "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
-                "Clothing & fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
+                "Men": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&auto=format&fit=crop",
+                "Ladies": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
                 "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
                 "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
                 "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
