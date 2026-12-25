@@ -543,7 +543,11 @@ featured_categories = [
     ("Clothing", "trending men's women's clothing fashion India", "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500&auto=format&fit=crop"),
     ("Food & groceries", "popular grocery food staples fruits vegetables India", "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop"),
     ("Electronics", "popular electronics gadgets India", "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=500&auto=format&fit=crop"),
-    ("Sports", "popular sports fitness equipment India", "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=500&auto=format&fit=crop"),
+    ("Sports", "popular sports fitness equipment India", [
+        "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=500&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=500&auto=format&fit=crop",
+    ]),
     ("Mobile phones", "popular smartphones mobile phones India", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500&auto=format&fit=crop"),
     ("Computers", "popular laptops computers accessories India", "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&auto=format&fit=crop"),
     ("Shoes & accessories", "popular shoes bags accessories India", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop"),
@@ -889,8 +893,10 @@ with st.container(key="desktop_layout"):
                     "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
                 ],
                 "Sports & fitness": [
-                    "Yonex Badminton Racket", "Cricket Bat", "Football Size 5", "Cosco Basketball", "Yoga Mat",
-                    "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet", "Skipping Rope",
+                    "Yonex Badminton Racket", "Cricket Bat", "Cricket Kit with Pads and Gloves", "Football Size 5",
+                    "Cosco Basketball", "Volleyball", "Tennis Racket", "Table Tennis Bat Set", "Yoga Mat",
+                    "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet",
+                    "Skipping Rope", "Sports Shoes", "Gym Gloves", "Sports Water Bottle", "Football Goalkeeper Gloves",
                 ],
                 "Books & stationery": [
                     "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
@@ -910,7 +916,11 @@ with st.container(key="desktop_layout"):
                 "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
                 "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
                 "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
-                "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
+                "Sports & fitness": [
+                    "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=900&auto=format&fit=crop",
+                ],
                 "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
                 "Toy for baby": [
                     "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
