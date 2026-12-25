@@ -494,6 +494,18 @@ def retailer_product_url(store, title):
     return ""
 
 
+def show_category_images(image_urls, height=120):
+    """Render one category image or a small gallery for categories with multiple photos."""
+    urls = image_urls if isinstance(image_urls, (list, tuple)) else [image_urls]
+    urls = [url for url in urls if url]
+    if not urls:
+        return
+    image_columns = st.columns(len(urls), gap="small")
+    for image_column, image_url in zip(image_columns, urls):
+        with image_column:
+            show_category_images(image_url)
+
+
 def show_product_cards(items, key_prefix):
     # A scoped wrapper lets mobile CSS create a compact two-column product grid
     # without changing the desktop three-column layout.
@@ -537,7 +549,11 @@ featured_categories = [
     ("Shoes & accessories", "popular shoes bags accessories India", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop"),
     ("Home & kitchen", "popular home kitchen appliances products India", "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=500&auto=format&fit=crop"),
     ("Beauty & personal care", "popular beauty skincare personal care products India", "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500&auto=format&fit=crop"),
-    ("Toys & baby", "popular toys baby products India", "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=500&auto=format&fit=crop"),
+    ("Toy for baby", "popular baby toys educational toys soft toys baby products India", [
+        "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=500&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?w=500&auto=format&fit=crop",
+        "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=500&auto=format&fit=crop",
+    ]),
 ]
 
 if "selected_category" not in st.session_state:
@@ -631,7 +647,7 @@ with st.container(key="mobile_layout"):
                 with st.container(border=True):
                     mobile_category_col, mobile_action_col = st.columns([1, 1.4])
                     with mobile_category_col:
-                        st.image(mobile_image, use_container_width=True)
+                        show_category_images(mobile_image)
                     with mobile_action_col:
                         st.markdown("**" + mobile_category_name + "**")
                         if st.button("Explore →", key="mobile_category_" + re.sub(r"[^a-z0-9]+", "_", mobile_category_name.lower()), use_container_width=True):
@@ -646,7 +662,7 @@ with st.container(key="mobile_layout"):
             for discover_index, (mobile_discover_name, mobile_discover_query, mobile_discover_image) in enumerate(featured_categories):
                 with discover_columns[discover_index % 2]:
                     with st.container(border=True):
-                        st.image(mobile_discover_image, use_container_width=True)
+                        show_category_images(mobile_discover_image)
                         st.markdown("**" + mobile_discover_name + "**")
                         if st.button("Explore ideas →", key="mobile_discover_" + re.sub(r"[^a-z0-9]+", "_", mobile_discover_name.lower()), use_container_width=True):
                             st.session_state.pricewise_active_query = mobile_discover_query
@@ -880,9 +896,10 @@ with st.container(key="desktop_layout"):
                     "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
                     "Scientific Calculator", "School Backpack", "Drawing Colour Pencils", "Sticky Notes Pack", "Desk Organizer",
                 ],
-                "Toys & baby": [
-                    "LEGO Building Set", "Remote Control Car", "Board Games for Family", "Soft Toy Teddy Bear", "Baby Diaper Pack",
-                    "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
+                "Toy for baby": [
+                    "Baby Activity Play Gym", "Soft Toy Teddy Bear", "Stacking Rings for Babies", "Baby Rattle Set",
+                    "Musical Crib Mobile", "Baby Teether Toys", "Sensory Play Mat", "Baby Bath Toys",
+                    "Shape Sorter for Toddlers", "Push and Pull Learning Toy",
                 ],
             }
             discovery_images = {
@@ -895,13 +912,17 @@ with st.container(key="desktop_layout"):
                 "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
                 "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
                 "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
-                "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
+                "Toy for baby": [
+                    "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?w=900&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=900&auto=format&fit=crop",
+                ],
             }
             discovery_columns = st.columns(2)
             for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
                 with discovery_columns[group_index % 2]:
                     with st.container(border=True):
-                        st.image(discovery_images[group_name], use_container_width=True)
+                        show_category_images(discovery_images[group_name])
                         st.markdown("**" + group_name + "**")
                         with st.expander(str(len(group_items)) + " product ideas", expanded=False):
                             for item_index, product_idea in enumerate(group_items):
