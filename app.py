@@ -334,13 +334,13 @@ def is_suspicious_offer(query, title, price):
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def fetch_shopping_results(query, api_key, provider):
+def fetch_shopping_results(query, api_key, provider, page=1):
     # Normalize common brand/model spacing so "i phone 16" searches as "iPhone 16".
     search_query = re.sub(r"\bi\s+phone\b", "iphone", str(query), flags=re.IGNORECASE)
     endpoint = "https://www.searchapi.io/api/v1/search" if provider == "searchapi" else "https://serpapi.com/search.json"
     response = requests.get(
         endpoint,
-        params={"engine": "google_shopping", "q": search_query, "gl": "in", "hl": "en", "api_key": api_key},
+        params={"engine": "google_shopping", "q": search_query, "gl": "in", "hl": "en", "api_key": api_key, "page": page},
         timeout=25,
     )
     response.raise_for_status()
@@ -440,6 +440,31 @@ def fetch_smart_alternatives(query, api_key, provider, budget, baseline_rating, 
     return picked[:6]
 
 
+def fetch_multiple_shopping_pages(query, api_key, provider, page_count):
+    """Fetch real provider pages and remove duplicate listings without weakening quality checks."""
+    combined = []
+    seen = set()
+    for page_number in range(1, page_count + 1):
+        try:
+            page_items = fetch_shopping_results(query, api_key, provider, page=page_number)
+        except RuntimeError as exc:
+            # SearchApi may return an empty-page error even when later pages exist.
+            if "didn't return any results" in str(exc).lower() or "no results" in str(exc).lower():
+                continue
+            raise
+        for item in page_items:
+            identity = (
+                re.sub(r"[^a-z0-9]+", " ", str(item.get("title", "")).lower()).strip(),
+                str(item.get("store", "")).lower(),
+                str(item.get("url", "")).lower(),
+            )
+            if identity not in seen:
+                seen.add(identity)
+                combined.append(item)
+    combined.sort(key=lambda row: row["price"] if row["price"] is not None else float("inf"))
+    return combined
+
+
 def retailer_links(query):
     encoded = quote_plus(query.strip())
     return [(name, pattern.format(q=encoded), category) for name, pattern, category in RETAILERS]
@@ -508,6 +533,8 @@ if "pricewise_active_query" not in st.session_state:
     st.session_state.pricewise_active_query = ""
 if "cart" not in st.session_state:
     st.session_state.cart = []
+if "pricewise_pages_loaded" not in st.session_state:
+    st.session_state.pricewise_pages_loaded = 1
 
 # Mobile navigation: separate the long page into four focused screens.
 with st.container(key="mobile_layout"):
@@ -529,6 +556,7 @@ with st.container(key="mobile_layout"):
         if mobile_search_clicked:
             st.session_state.pricewise_active_query = mobile_query.strip()
             st.session_state.pricewise_search_submitted = bool(mobile_query.strip())
+            st.session_state.pricewise_pages_loaded = 1
             st.session_state.selected_category = ""
         if st.session_state.pricewise_search_submitted and st.session_state.pricewise_active_query.strip():
             mobile_active_query = st.session_state.pricewise_active_query.strip()
@@ -538,13 +566,20 @@ with st.container(key="mobile_layout"):
             else:
                 with st.spinner("Searching shopping results..."):
                     try:
-                        mobile_results = fetch_shopping_results(mobile_active_query, api_key, provider)
+                        mobile_results = fetch_multiple_shopping_pages(
+                            mobile_active_query, api_key, provider, st.session_state.pricewise_pages_loaded
+                        )
                         if mobile_results:
                             mobile_priced = [item for item in mobile_results if item.get("price") is not None]
                             if mobile_priced:
                                 mobile_best = mobile_priced[0]
                                 st.info("Lowest returned price: ₹{:,.2f} at {}. Check delivery and checkout price.".format(mobile_best["price"], mobile_best["store"]))
                             show_product_cards(mobile_results, "mobile_search")
+                            st.caption("Showing real listings returned by the shopping provider. More pages may contain additional offers.")
+                            if st.session_state.pricewise_pages_loaded < 5:
+                                if st.button("Load more real offers", key="mobile_load_more_offers", use_container_width=True):
+                                    st.session_state.pricewise_pages_loaded += 1
+                                    st.rerun()
                         else:
                             st.info("No matching listings found. Try a shorter product name.")
                     except (requests.RequestException, ValueError, RuntimeError) as exc:
@@ -640,6 +675,7 @@ with st.container(key="desktop_layout"):
             st.session_state.pricewise_search_submitted = True
             st.session_state.selected_category = ""
             st.session_state.pricewise_active_query = query.strip()
+            st.session_state.pricewise_pages_loaded = 1
     
         st.divider()
         st.markdown("#### You might find what you’re looking for here")
@@ -666,6 +702,7 @@ with st.container(key="desktop_layout"):
         if custom_clicked and custom_query.strip():
             st.session_state.pricewise_active_query = custom_query.strip()
             st.session_state.pricewise_search_submitted = True
+            st.session_state.pricewise_pages_loaded = 1
             st.session_state.selected_category = ""
             st.rerun()
     
@@ -714,7 +751,9 @@ with st.container(key="desktop_layout"):
             else:
                 with st.spinner("Searching shopping results..."):
                     try:
-                        results = fetch_shopping_results(active_query, api_key, provider)
+                        results = fetch_multiple_shopping_pages(
+                            active_query, api_key, provider, st.session_state.pricewise_pages_loaded
+                        )
                         if results:
                             priced = [item for item in results if item["price"] is not None]
                             if priced:
@@ -726,6 +765,11 @@ with st.container(key="desktop_layout"):
                                     unsafe_allow_html=True,
                                 )
                             show_product_cards(results, "search")
+                            st.caption("Showing real listings returned by the shopping provider. More pages may contain additional offers.")
+                            if st.session_state.pricewise_pages_loaded < 5:
+                                if st.button("Load more real offers", key="desktop_load_more_offers", use_container_width=True):
+                                    st.session_state.pricewise_pages_loaded += 1
+                                    st.rerun()
                             if is_electronics_query(active_query) and priced:
                                 st.markdown("### ✨ Smart alternatives")
                                 st.caption("PriceWise looks for other electronics at or below the lowest listed price, then prioritises products with stronger shopping-provider ratings. Ratings are not a substitute for checking technical specifications.")
