@@ -425,7 +425,7 @@ def fetch_shopping_results(query, api_key, provider, page=1):
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_smart_alternatives(query, api_key, provider, budget, baseline_rating, original_titles):
-    """Find lower/equal-priced electronics with stronger provider-supplied ratings."""
+    """Find lower/equal-priced alternatives for any product category using provider-supplied ratings."""
     candidates = fetch_shopping_results("best alternatives to " + query + " India", api_key, provider)
     picked = []
     for item in candidates:
@@ -447,6 +447,33 @@ def fetch_smart_alternatives(query, api_key, provider, budget, baseline_rating, 
         reverse=True,
     )
     return picked[:6]
+
+
+def show_alternative_value(item, baseline_price, baseline_rating=None):
+    """Explain value using only facts actually returned by the shopping provider."""
+    price = item.get("price")
+    rating = numeric_value(item.get("rating"))
+    reviews = numeric_value(item.get("reviews"))
+    title = str(item.get("title", "This product"))
+    savings = (baseline_price - price) if price is not None and baseline_price is not None else None
+
+    with st.expander("💡 Why this alternative is worth considering"):
+        st.markdown("**What the listing tells us**")
+        if savings is not None and savings > 0:
+            st.write("• Costs ₹{:,.0f} less than the lowest listed price of the searched product ({:.1f}% lower).".format(savings, (savings / baseline_price) * 100))
+        elif price is not None:
+            st.write("• Listed at ₹{:,.0f}; compare its specifications and included features with the original.".format(price))
+        if rating is not None:
+            rating_note = "higher than the searched listings' available rating benchmark" if baseline_rating is not None and rating > baseline_rating else "provider-supplied customer rating"
+            st.write("• Customer rating: {:.1f}/5 ({})".format(rating, rating_note))
+        else:
+            st.write("• No usable customer rating was supplied for this listing.")
+        if reviews is not None:
+            st.write("• Review count shown by the shopping provider: {:,.0f}.".format(reviews))
+        if item.get("delivery"):
+            st.write("• Delivery information: {}.".format(item["delivery"]))
+        st.markdown("**Check before buying**")
+        st.write("Confirm the exact model, size/variant, technical specifications, warranty, return policy and seller details on the retailer's page. PriceWise only shows qualities supported by the listing data; it does not infer unlisted features from the product name.")
 
 
 def fetch_multiple_shopping_pages(query, api_key, provider, page_count):
@@ -506,6 +533,35 @@ def show_category_images(image_urls, height=120):
             st.image(image_url, use_container_width=True)
 
 
+
+def show_product_value(item):
+    """Show a transparent buying assessment for every product card."""
+    title = str(item.get("title") or "Product")
+    rating = numeric_value(item.get("rating"))
+    reviews = numeric_value(item.get("reviews"))
+    price = item.get("price")
+    # Only repeat feature/specification phrases explicitly present in the listing title.
+    title_details = re.split(r"\s*[|·•]\s*|,\s*", title)
+    title_details = [part.strip(" -") for part in title_details[1:] if part.strip(" -")]
+    with st.expander("💡 Why this product may be worth buying"):
+        st.markdown("**What we can verify from this listing**")
+        if title_details:
+            st.write("• Details stated in the product title: " + "; ".join(title_details[:6]) + ".")
+        else:
+            st.write("• The provider returned the product name but no usable feature/specification details. We cannot confirm its build quality or performance from this listing alone.")
+        if price is not None:
+            st.write("• Listed price: ₹{:,.0f}.".format(price))
+        if rating is not None:
+            st.write("• Customer rating: {:.1f}/5.".format(rating))
+        else:
+            st.write("• No usable customer rating was supplied.")
+        if reviews is not None:
+            st.write("• Review count supplied by the shopping provider: {:,.0f}.".format(reviews))
+        if item.get("delivery"):
+            st.write("• Delivery information: {}.".format(item["delivery"]))
+        st.markdown("**Before you buy**")
+        st.write("Check the exact model/variant, full specifications, warranty, return policy and seller details on the retailer's page. Ratings and listing titles alone do not prove product quality.")
+
 def show_product_cards(items, key_prefix):
     # A scoped wrapper lets mobile CSS create a compact two-column product grid
     # without changing the desktop three-column layout.
@@ -520,6 +576,7 @@ def show_product_cards(items, key_prefix):
                     st.markdown("**" + item["title"] + "**")
                     st.caption(item["store"] + " · Seller: " + item.get("seller", "Seller details unavailable"))
                     st.markdown("### " + str(item["display_price"]))
+                    show_product_value(item)
                     if item.get("url"):
                         st.link_button("View product ↗", item["url"], use_container_width=True)
                     if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
@@ -602,6 +659,20 @@ with st.container(key="mobile_layout"):
                                 mobile_best = mobile_priced[0]
                                 st.info("Lowest returned price: ₹{:,.2f} at {}. Check delivery and checkout price.".format(mobile_best["price"], mobile_best["store"]))
                             show_product_cards(mobile_results, "mobile_search")
+                            if mobile_priced:
+                                st.markdown("### ✨ Smart alternatives")
+                                mobile_baseline_rating_values = [numeric_value(item.get("rating")) for item in mobile_results if numeric_value(item.get("rating")) is not None]
+                                mobile_baseline_rating = max(mobile_baseline_rating_values) if mobile_baseline_rating_values else None
+                                mobile_original_titles = [item.get("title", "") for item in mobile_results]
+                                with st.spinner("Finding alternatives worth considering..."):
+                                    mobile_alternatives = fetch_smart_alternatives(mobile_active_query, api_key, provider, mobile_priced[0]["price"], mobile_baseline_rating, mobile_original_titles)
+                                if mobile_alternatives:
+                                    st.caption("Alternative choices at or below the lowest listed price. Open each explanation to see its evidence-based value points.")
+                                    show_product_cards(mobile_alternatives, "mobile_smart_alternatives")
+                                    for mobile_alternative in mobile_alternatives:
+                                        show_alternative_value(mobile_alternative, mobile_priced[0]["price"], mobile_baseline_rating)
+                                else:
+                                    st.info("No suitable rated alternative was found in the current shopping results.")
                             st.caption("Showing real listings returned by the shopping provider. More pages may contain additional offers.")
                             if provider == "searchapi" and st.session_state.pricewise_pages_loaded < 5:
                                 if st.button("Load more real offers", key="mobile_load_more_offers", use_container_width=True):
@@ -797,9 +868,9 @@ with st.container(key="desktop_layout"):
                                 if st.button("Load more real offers", key="desktop_load_more_offers", use_container_width=True):
                                     st.session_state.pricewise_pages_loaded += 1
                                     st.rerun()
-                            if is_electronics_query(active_query) and priced:
+                            if priced:
                                 st.markdown("### ✨ Smart alternatives")
-                                st.caption("PriceWise looks for other electronics at or below the lowest listed price, then prioritises products with stronger shopping-provider ratings. Ratings are not a substitute for checking technical specifications.")
+                                st.caption("Available for electronics, clothing, groceries, sports, home products, toys and other searches. PriceWise prioritises alternatives at or below the lowest listed price with stronger provider-supplied ratings. Compare the exact variant, specifications, quality details and seller before buying.")
                                 baseline_rating_values = [
                                     numeric_value(item.get("rating")) for item in results
                                     if numeric_value(item.get("rating")) is not None
@@ -821,12 +892,8 @@ with st.container(key="desktop_layout"):
                                     else:
                                         st.caption("Alternatives are at or below ₹{:,.2f} and have a higher provider-supplied rating than the searched listings.".format(best["price"]))
                                     show_product_cards(alternatives, "smart_alternatives")
-                                    for alternative in alternatives:
-                                        rating = numeric_value(alternative.get("rating"))
-                                        reviews = numeric_value(alternative.get("reviews"))
-                                        if rating is not None:
-                                            review_label = "{:,.0f} reviews".format(reviews) if reviews is not None else "review count unavailable"
-                                            st.caption("{} · Rating: {:.1f}/5 · {}".format(alternative.get("title", "Alternative"), rating, review_label))
+                                    for alternative_index, alternative in enumerate(alternatives):
+                                        show_alternative_value(alternative, best["price"], baseline_rating)
                                 else:
                                     st.info("No suitable lower/equal-priced alternative with a usable rating was found in the current shopping results. This does not mean no alternatives exist.")
                         else:
