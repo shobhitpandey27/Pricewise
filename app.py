@@ -449,6 +449,33 @@ def fetch_smart_alternatives(query, api_key, provider, budget, baseline_rating, 
     return picked[:6]
 
 
+def show_alternative_value(item, baseline_price, baseline_rating=None):
+    """Explain value using only facts actually returned by the shopping provider."""
+    price = item.get("price")
+    rating = numeric_value(item.get("rating"))
+    reviews = numeric_value(item.get("reviews"))
+    title = str(item.get("title", "This product"))
+    savings = (baseline_price - price) if price is not None and baseline_price is not None else None
+
+    with st.expander("💡 Why this alternative is worth considering"):
+        st.markdown("**What the listing tells us**")
+        if savings is not None and savings > 0:
+            st.write("• Costs ₹{:,.0f} less than the lowest listed price of the searched product ({:.1f}% lower).".format(savings, (savings / baseline_price) * 100))
+        elif price is not None:
+            st.write("• Listed at ₹{:,.0f}; compare its specifications and included features with the original.".format(price))
+        if rating is not None:
+            rating_note = "higher than the searched listings' available rating benchmark" if baseline_rating is not None and rating > baseline_rating else "provider-supplied customer rating"
+            st.write("• Customer rating: {:.1f}/5 ({})".format(rating, rating_note))
+        else:
+            st.write("• No usable customer rating was supplied for this listing.")
+        if reviews is not None:
+            st.write("• Review count shown by the shopping provider: {:,.0f}.".format(reviews))
+        if item.get("delivery"):
+            st.write("• Delivery information: {}.".format(item["delivery"]))
+        st.markdown("**Check before buying**")
+        st.write("Confirm the exact model, size/variant, technical specifications, warranty, return policy and seller details on the retailer's page. PriceWise only shows qualities supported by the listing data; it does not infer unlisted features from the product name.")
+
+
 def fetch_multiple_shopping_pages(query, api_key, provider, page_count):
     """Fetch real provider pages and remove duplicate listings without weakening quality checks."""
     combined = []
@@ -821,12 +848,8 @@ with st.container(key="desktop_layout"):
                                     else:
                                         st.caption("Alternatives are at or below ₹{:,.2f} and have a higher provider-supplied rating than the searched listings.".format(best["price"]))
                                     show_product_cards(alternatives, "smart_alternatives")
-                                    for alternative in alternatives:
-                                        rating = numeric_value(alternative.get("rating"))
-                                        reviews = numeric_value(alternative.get("reviews"))
-                                        if rating is not None:
-                                            review_label = "{:,.0f} reviews".format(reviews) if reviews is not None else "review count unavailable"
-                                            st.caption("{} · Rating: {:.1f}/5 · {}".format(alternative.get("title", "Alternative"), rating, review_label))
+                                    for alternative_index, alternative in enumerate(alternatives):
+                                        show_alternative_value(alternative, best["price"], baseline_rating)
                                 else:
                                     st.info("No suitable lower/equal-priced alternative with a usable rating was found in the current shopping results. This does not mean no alternatives exist.")
                         else:
