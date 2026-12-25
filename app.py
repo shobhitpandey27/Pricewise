@@ -96,8 +96,42 @@ div[data-testid="stFormSubmitButton"] button p {
     hr {margin: .2rem 0 !important;}
     [data-testid="stHorizontalBlock"] {gap: .55rem !important;}
     [data-testid="stImage"] img {
-        max-height: 145px;
-        object-fit: cover;
+        max-height: 155px;
+        object-fit: contain;
+    }
+    /* Product results become a compact two-column grid on phones only. */
+    .st-key-product_cards_grid [data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: .55rem !important;
+        align-items: stretch;
+    }
+    .st-key-product_cards_grid [data-testid="stHorizontalBlock"] > div {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        flex: initial !important;
+    }
+    .st-key-product_cards_grid [data-testid="stVerticalBlockBorderWrapper"] {
+        padding: .55rem !important;
+    }
+    .st-key-product_cards_grid h3 {
+        font-size: 1.05rem !important;
+        margin: .25rem 0 !important;
+    }
+    .st-key-product_cards_grid [data-testid="stCaptionContainer"] {
+        font-size: .76rem !important;
+        line-height: 1.25 !important;
+    }
+    .st-key-product_cards_grid [data-testid="stImage"] img {
+        max-height: 125px !important;
+        object-fit: contain !important;
+    }
+    .st-key-product_cards_grid [data-testid="stButton"] button,
+    .st-key-product_cards_grid [data-testid="stLinkButton"] a {
+        font-size: .78rem !important;
+        min-height: 2.2rem !important;
+        padding: .25rem !important;
     }
     [data-testid="stButton"] button,
     [data-testid="stLinkButton"] a,
@@ -361,30 +395,33 @@ def retailer_product_url(store, title):
 
 
 def show_product_cards(items, key_prefix):
-    cards = st.columns(3)
-    for index, item in enumerate(items):
-        with cards[index % 3]:
-            with st.container(border=True):
-                if item.get("thumbnail"):
-                    st.image(item["thumbnail"], use_container_width=True)
-                st.markdown("**" + item["title"] + "**")
-                st.caption(item["store"] + " · Seller: " + item.get("seller", "Seller details unavailable"))
-                st.markdown("### " + str(item["display_price"]))
-                if item.get("url"):
-                    st.link_button("View product ↗", item["url"], use_container_width=True)
-                if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
-                    cart_item = {
-                        "title": item.get("title", "Product"),
-                        "store": item.get("store", "Marketplace"),
-                        "seller": item.get("seller", "Seller details unavailable"),
-                        "display_price": item.get("display_price", "Price unavailable"),
-                        "url": item.get("url", ""),
-                    }
-                    if not any(x.get("url") == cart_item["url"] and x.get("title") == cart_item["title"] for x in st.session_state.cart):
-                        st.session_state.cart.append(cart_item)
-                        st.toast("Added to cart!")
-                    else:
-                        st.info("This product is already in your cart.")
+    # A scoped wrapper lets mobile CSS create a compact two-column product grid
+    # without changing the desktop three-column layout.
+    with st.container(key="product_cards_grid"):
+        cards = st.columns(3)
+        for index, item in enumerate(items):
+            with cards[index % 3]:
+                with st.container(border=True):
+                    if item.get("thumbnail"):
+                        st.image(item["thumbnail"], use_container_width=True)
+                    st.markdown("**" + item["title"] + "**")
+                    st.caption(item["store"] + " · Seller: " + item.get("seller", "Seller details unavailable"))
+                    st.markdown("### " + str(item["display_price"]))
+                    if item.get("url"):
+                        st.link_button("View product ↗", item["url"], use_container_width=True)
+                    if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
+                        cart_item = {
+                            "title": item.get("title", "Product"),
+                            "store": item.get("store", "Marketplace"),
+                            "seller": item.get("seller", "Seller details unavailable"),
+                            "display_price": item.get("display_price", "Price unavailable"),
+                            "url": item.get("url", ""),
+                        }
+                        if not any(x.get("url") == cart_item["url"] and x.get("title") == cart_item["title"] for x in st.session_state.cart):
+                            st.session_state.cart.append(cart_item)
+                            st.toast("Added to cart!")
+                        else:
+                            st.info("This product is already in your cart.")
 
 
 provider, api_key = get_provider_credentials()
