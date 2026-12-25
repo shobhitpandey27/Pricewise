@@ -425,7 +425,7 @@ def fetch_shopping_results(query, api_key, provider, page=1):
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_smart_alternatives(query, api_key, provider, budget, baseline_rating, original_titles):
-    """Find lower/equal-priced electronics with stronger provider-supplied ratings."""
+    """Find lower/equal-priced alternatives for any product category using provider-supplied ratings."""
     candidates = fetch_shopping_results("best alternatives to " + query + " India", api_key, provider)
     picked = []
     for item in candidates:
@@ -629,7 +629,7 @@ with st.container(key="mobile_layout"):
                                 mobile_best = mobile_priced[0]
                                 st.info("Lowest returned price: ₹{:,.2f} at {}. Check delivery and checkout price.".format(mobile_best["price"], mobile_best["store"]))
                             show_product_cards(mobile_results, "mobile_search")
-                            if is_electronics_query(mobile_active_query) and mobile_priced:
+                            if mobile_priced:
                                 st.markdown("### ✨ Smart alternatives")
                                 mobile_baseline_rating_values = [numeric_value(item.get("rating")) for item in mobile_results if numeric_value(item.get("rating")) is not None]
                                 mobile_baseline_rating = max(mobile_baseline_rating_values) if mobile_baseline_rating_values else None
@@ -838,9 +838,9 @@ with st.container(key="desktop_layout"):
                                 if st.button("Load more real offers", key="desktop_load_more_offers", use_container_width=True):
                                     st.session_state.pricewise_pages_loaded += 1
                                     st.rerun()
-                            if is_electronics_query(active_query) and priced:
+                            if priced:
                                 st.markdown("### ✨ Smart alternatives")
-                                st.caption("PriceWise looks for other electronics at or below the lowest listed price, then prioritises products with stronger shopping-provider ratings. Ratings are not a substitute for checking technical specifications.")
+                                st.caption("Available for electronics, clothing, groceries, sports, home products, toys and other searches. PriceWise prioritises alternatives at or below the lowest listed price with stronger provider-supplied ratings. Compare the exact variant, specifications, quality details and seller before buying.")
                                 baseline_rating_values = [
                                     numeric_value(item.get("rating")) for item in results
                                     if numeric_value(item.get("rating")) is not None
