@@ -497,7 +497,8 @@ def retailer_product_url(store, title):
 def show_product_cards(items, key_prefix):
     # A scoped wrapper lets mobile CSS create a compact two-column product grid
     # without changing the desktop three-column layout.
-    with st.container(key="product_cards_grid"):
+    grid_key = "product_cards_grid_" + re.sub(r"[^a-z0-9_]+", "_", str(key_prefix).lower())
+    with st.container(key=grid_key):
         cards = st.columns(3)
         for index, item in enumerate(items):
             with cards[index % 3]:
