@@ -892,7 +892,7 @@ with st.container(key="desktop_layout"):
                     "Sunscreen SPF 50", "Face Moisturizer", "Vitamin C Face Serum", "Shampoo  sachet pack", "Hair Dryer",
                     "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
                 ],
-                "Sports & fitness": [
+                "Sports": [
                     "Yonex Badminton Racket", "Cricket Bat", "Cricket Kit with Pads and Gloves", "Football Size 5",
                     "Cosco Basketball", "Volleyball", "Tennis Racket", "Table Tennis Bat Set", "Yoga Mat",
                     "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet",
@@ -916,7 +916,7 @@ with st.container(key="desktop_layout"):
                 "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
                 "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
                 "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
-                "Sports & fitness": [
+                "Sports": [
                     "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
                     "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900&auto=format&fit=crop",
                     "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=900&auto=format&fit=crop",
