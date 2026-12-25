@@ -549,7 +549,7 @@ featured_categories = [
     ("Shoes & accessories", "popular shoes bags accessories India", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop"),
     ("Home & kitchen", "popular home kitchen appliances products India", "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=500&auto=format&fit=crop"),
     ("Beauty & personal care", "popular beauty skincare personal care products India", "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500&auto=format&fit=crop"),
-    ("Toy for baby", "popular baby toys educational toys soft toys baby products India", "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=500&auto=format&fit=crop"),
+    ("Toy for baby", "popular baby toys educational toys soft toys baby products India", "https://images.unsplash.com/photo-1566004100631-35d015d6a491?w=500&auto=format&fit=crop"),
 ]
 
 if "selected_category" not in st.session_state:
@@ -910,7 +910,7 @@ with st.container(key="desktop_layout"):
                 "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
                 "Sports": "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=900&auto=format&fit=crop",
                 "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
-                "Toy for baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
+                "Toy for baby": "https://images.unsplash.com/photo-1566004100631-35d015d6a491?w=900&auto=format&fit=crop",
             }
             discovery_columns = st.columns(2)
             for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
