@@ -533,6 +533,35 @@ def show_category_images(image_urls, height=120):
             st.image(image_url, use_container_width=True)
 
 
+
+def show_product_value(item):
+    """Show a transparent buying assessment for every product card."""
+    title = str(item.get("title") or "Product")
+    rating = numeric_value(item.get("rating"))
+    reviews = numeric_value(item.get("reviews"))
+    price = item.get("price")
+    # Only repeat feature/specification phrases explicitly present in the listing title.
+    title_details = re.split(r"\\s*[|·•]\\s*|,\\s*", title)
+    title_details = [part.strip(" -") for part in title_details[1:] if part.strip(" -")]
+    with st.expander("💡 Why this product may be worth buying"):
+        st.markdown("**What we can verify from this listing**")
+        if title_details:
+            st.write("• Details stated in the product title: " + "; ".join(title_details[:6]) + ".")
+        else:
+            st.write("• The provider returned the product name but no usable feature/specification details. We cannot confirm its build quality or performance from this listing alone.")
+        if price is not None:
+            st.write("• Listed price: ₹{:,.0f}.".format(price))
+        if rating is not None:
+            st.write("• Customer rating: {:.1f}/5.".format(rating))
+        else:
+            st.write("• No usable customer rating was supplied.")
+        if reviews is not None:
+            st.write("• Review count supplied by the shopping provider: {:,.0f}.".format(reviews))
+        if item.get("delivery"):
+            st.write("• Delivery information: {}.".format(item["delivery"]))
+        st.markdown("**Before you buy**")
+        st.write("Check the exact model/variant, full specifications, warranty, return policy and seller details on the retailer's page. Ratings and listing titles alone do not prove product quality.")
+
 def show_product_cards(items, key_prefix):
     # A scoped wrapper lets mobile CSS create a compact two-column product grid
     # without changing the desktop three-column layout.
@@ -547,6 +576,7 @@ def show_product_cards(items, key_prefix):
                     st.markdown("**" + item["title"] + "**")
                     st.caption(item["store"] + " · Seller: " + item.get("seller", "Seller details unavailable"))
                     st.markdown("### " + str(item["display_price"]))
+                    show_product_value(item)
                     if item.get("url"):
                         st.link_button("View product ↗", item["url"], use_container_width=True)
                     if st.button("＋ Add to cart", key="cart_" + key_prefix + "_" + str(index), use_container_width=True):
