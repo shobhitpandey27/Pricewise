@@ -541,7 +541,7 @@ def show_product_value(item):
     reviews = numeric_value(item.get("reviews"))
     price = item.get("price")
     # Only repeat feature/specification phrases explicitly present in the listing title.
-    title_details = re.split(r"\\s*[|·•]\\s*|,\\s*", title)
+    title_details = re.split(r"\s*[|·•]\s*|,\s*", title)
     title_details = [part.strip(" -") for part in title_details[1:] if part.strip(" -")]
     with st.expander("💡 Why this product may be worth buying"):
         st.markdown("**What we can verify from this listing**")
