@@ -503,7 +503,7 @@ def show_category_images(image_urls, height=120):
     image_columns = st.columns(len(urls), gap="small")
     for image_column, image_url in zip(image_columns, urls):
         with image_column:
-            show_category_images(image_url)
+            st.image(image_url, use_container_width=True)
 
 
 def show_product_cards(items, key_prefix):
