@@ -130,6 +130,36 @@ div[data-testid="stFormSubmitButton"] button p {
         padding: .2rem !important;
         font-size: .78rem !important;
     }
+    /* Discover cards show category photos in a compact two-column mobile grid. */
+    .st-key-mobile_discover_grid [data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: .6rem !important;
+        align-items: stretch;
+    }
+    .st-key-mobile_discover_grid [data-testid="stHorizontalBlock"] > div {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        flex: initial !important;
+    }
+    .st-key-mobile_discover_grid [data-testid="stVerticalBlockBorderWrapper"] {
+        padding: .45rem !important;
+    }
+    .st-key-mobile_discover_grid [data-testid="stImage"] img {
+        height: 112px !important;
+        object-fit: cover !important;
+        border-radius: 8px;
+    }
+    .st-key-mobile_discover_grid [data-testid="stMarkdownContainer"] p {
+        font-size: .88rem !important;
+        margin: .2rem 0 .35rem !important;
+    }
+    .st-key-mobile_discover_grid [data-testid="stButton"] button {
+        min-height: 2.1rem !important;
+        font-size: .76rem !important;
+        padding: .2rem !important;
+    }
     /* Product results become a compact two-column grid on phones only. */
     .st-key-product_cards_grid [data-testid="stHorizontalBlock"] {
         display: grid !important;
@@ -561,12 +591,18 @@ with st.container(key="mobile_layout"):
     with mobile_discover:
         st.subheader("Discover product ideas")
         st.caption("Choose a category to see current shopping offers.")
-        for mobile_discover_name, mobile_discover_query, _mobile_discover_image in featured_categories:
-            if st.button(mobile_discover_name + " · Explore ideas", key="mobile_discover_" + re.sub(r"[^a-z0-9]+", "_", mobile_discover_name.lower()), use_container_width=True):
-                st.session_state.pricewise_active_query = mobile_discover_query
-                st.session_state.pricewise_search_submitted = True
-                st.session_state.selected_category = ""
-                st.rerun()
+        with st.container(key="mobile_discover_grid"):
+            discover_columns = st.columns(2)
+            for discover_index, (mobile_discover_name, mobile_discover_query, mobile_discover_image) in enumerate(featured_categories):
+                with discover_columns[discover_index % 2]:
+                    with st.container(border=True):
+                        st.image(mobile_discover_image, use_container_width=True)
+                        st.markdown("**" + mobile_discover_name + "**")
+                        if st.button("Explore ideas →", key="mobile_discover_" + re.sub(r"[^a-z0-9]+", "_", mobile_discover_name.lower()), use_container_width=True):
+                            st.session_state.pricewise_active_query = mobile_discover_query
+                            st.session_state.pricewise_search_submitted = True
+                            st.session_state.selected_category = ""
+                            st.rerun()
 
     with mobile_cart:
         st.subheader("My cart (" + str(len(st.session_state.cart)) + ")")
