@@ -99,6 +99,32 @@ div[data-testid="stFormSubmitButton"] button p {
         max-height: 155px;
         object-fit: contain;
     }
+    /* Keep featured categories side-by-side on narrow screens instead of
+       Streamlit stacking each column into a long single-column list. */
+    .st-key-featured_category_grid [data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: .5rem !important;
+        align-items: stretch;
+    }
+    .st-key-featured_category_grid [data-testid="stHorizontalBlock"] > div {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        flex: initial !important;
+    }
+    .st-key-featured_category_grid [data-testid="stVerticalBlockBorderWrapper"] {
+        padding: .4rem !important;
+    }
+    .st-key-featured_category_grid [data-testid="stImage"] img {
+        height: 105px !important;
+        object-fit: cover !important;
+    }
+    .st-key-featured_category_grid [data-testid="stButton"] button {
+        min-height: 2rem !important;
+        padding: .2rem !important;
+        font-size: .78rem !important;
+    }
     /* Product results become a compact two-column grid on phones only. */
     .st-key-product_cards_grid [data-testid="stHorizontalBlock"] {
         display: grid !important;
@@ -469,16 +495,17 @@ with left_col:
     st.markdown("#### You might find what you’re looking for here")
     st.caption("Choose a category to explore.")
 
-    category_columns = st.columns(2)
-    for index, (category_name, category_query, image_url) in enumerate(featured_categories):
-        with category_columns[index % 2]:
-            with st.container(border=True):
-                st.image(image_url, use_container_width=True)
-                st.caption("**" + category_name + "**")
-                if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
-                    st.session_state.selected_category = category_name
-                    st.session_state.pricewise_search_submitted = False
-                    st.rerun()
+    with st.container(key="featured_category_grid"):
+        category_columns = st.columns(2)
+        for index, (category_name, category_query, image_url) in enumerate(featured_categories):
+            with category_columns[index % 2]:
+                with st.container(border=True):
+                    st.image(image_url, use_container_width=True)
+                    st.caption("**" + category_name + "**")
+                    if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
+                        st.session_state.selected_category = category_name
+                        st.session_state.pricewise_search_submitted = False
+                        st.rerun()
 
     st.divider()
     st.markdown("#### Custom product")
