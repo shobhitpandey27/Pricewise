@@ -472,7 +472,13 @@ featured_categories = [
 
 if "selected_category" not in st.session_state:
     st.session_state.selected_category = ""
-if "pricewise_search_submitt
+if "pricewise_search_submitted" not in st.session_state:
+    st.session_state.pricewise_search_submitted = False
+if "pricewise_active_query" not in st.session_state:
+    st.session_state.pricewise_active_query = ""
+if "cart" not in st.session_state:
+    st.session_state.cart = []
+
 # Mobile navigation: separate the long page into four focused screens.
 with st.container(key="mobile_layout"):
     mobile_search, mobile_browse, mobile_discover, mobile_cart = st.tabs(
@@ -810,10 +816,6 @@ with st.container(key="desktop_layout"):
                                     st.session_state.selected_category = ""
                                     st.rerun()
             st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
-
-                    st.session_state.selected_category = ""
-                                st.rerun()
-        st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
 
 
 with st.expander("How coverage works"):
