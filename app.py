@@ -629,6 +629,20 @@ with st.container(key="mobile_layout"):
                                 mobile_best = mobile_priced[0]
                                 st.info("Lowest returned price: ₹{:,.2f} at {}. Check delivery and checkout price.".format(mobile_best["price"], mobile_best["store"]))
                             show_product_cards(mobile_results, "mobile_search")
+                            if is_electronics_query(mobile_active_query) and mobile_priced:
+                                st.markdown("### ✨ Smart alternatives")
+                                mobile_baseline_rating_values = [numeric_value(item.get("rating")) for item in mobile_results if numeric_value(item.get("rating")) is not None]
+                                mobile_baseline_rating = max(mobile_baseline_rating_values) if mobile_baseline_rating_values else None
+                                mobile_original_titles = [item.get("title", "") for item in mobile_results]
+                                with st.spinner("Finding alternatives worth considering..."):
+                                    mobile_alternatives = fetch_smart_alternatives(mobile_active_query, api_key, provider, mobile_priced[0]["price"], mobile_baseline_rating, mobile_original_titles)
+                                if mobile_alternatives:
+                                    st.caption("Alternative choices at or below the lowest listed price. Open each explanation to see its evidence-based value points.")
+                                    show_product_cards(mobile_alternatives, "mobile_smart_alternatives")
+                                    for mobile_alternative in mobile_alternatives:
+                                        show_alternative_value(mobile_alternative, mobile_priced[0]["price"], mobile_baseline_rating)
+                                else:
+                                    st.info("No suitable rated alternative was found in the current shopping results.")
                             st.caption("Showing real listings returned by the shopping provider. More pages may contain additional offers.")
                             if provider == "searchapi" and st.session_state.pricewise_pages_loaded < 5:
                                 if st.button("Load more real offers", key="mobile_load_more_offers", use_container_width=True):
