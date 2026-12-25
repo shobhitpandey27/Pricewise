@@ -80,6 +80,11 @@ div[data-testid="stFormSubmitButton"] button p {
 .product-title {font-weight:700; min-height:3rem;}
 
 /* Mobile-only layout polish: keep the desktop two-column design unchanged. */
+
+/* The mobile navigation is a separate compact view; desktop layout remains intact. */
+@media (min-width: 769px) { .st-key-mobile_layout { display: none !important; } }
+@media (max-width: 768px) { .st-key-desktop_layout { display: none !important; } }
+
 @media (max-width: 768px) {
     .block-container {
         padding-left: .75rem !important;
@@ -467,239 +472,346 @@ featured_categories = [
 
 if "selected_category" not in st.session_state:
     st.session_state.selected_category = ""
-if "pricewise_search_submitted" not in st.session_state:
-    st.session_state.pricewise_search_submitted = False
-if "pricewise_active_query" not in st.session_state:
-    st.session_state.pricewise_active_query = ""
-if "cart" not in st.session_state:
-    st.session_state.cart = []
+if "pricewise_search_submitt
+# Mobile navigation: separate the long page into four focused screens.
+with st.container(key="mobile_layout"):
+    mobile_search, mobile_browse, mobile_discover, mobile_cart = st.tabs(
+        ["🔎 Search", "🛍️ Browse", "✨ Discover", "🛒 Cart"]
+    )
 
-left_col, right_col = st.columns([1, 1.65], gap="large")
+    with mobile_search:
+        st.subheader("Search and compare prices")
+        with st.form("mobile_product_search_form"):
+            mobile_query = st.text_input(
+                "What are you looking for?",
+                placeholder="Phones, clothes, groceries...",
+                key="mobile_pricewise_query",
+            )
+            mobile_search_clicked = st.form_submit_button(
+                "Search prices", type="primary", use_container_width=True
+            )
+        if mobile_search_clicked:
+            st.session_state.pricewise_active_query = mobile_query.strip()
+            st.session_state.pricewise_search_submitted = bool(mobile_query.strip())
+            st.session_state.selected_category = ""
+        if st.session_state.pricewise_search_submitted and st.session_state.pricewise_active_query.strip():
+            mobile_active_query = st.session_state.pricewise_active_query.strip()
+            st.markdown("#### Results for: " + mobile_active_query)
+            if not api_key:
+                st.warning("Add your SearchApi or SerpApi key in Streamlit Secrets to load combined prices.")
+            else:
+                with st.spinner("Searching shopping results..."):
+                    try:
+                        mobile_results = fetch_shopping_results(mobile_active_query, api_key, provider)
+                        if mobile_results:
+                            mobile_priced = [item for item in mobile_results if item.get("price") is not None]
+                            if mobile_priced:
+                                mobile_best = mobile_priced[0]
+                                st.info("Lowest returned price: ₹{:,.2f} at {}. Check delivery and checkout price.".format(mobile_best["price"], mobile_best["store"]))
+                            show_product_cards(mobile_results, "mobile_search")
+                        else:
+                            st.info("No matching listings found. Try a shorter product name.")
+                    except (requests.RequestException, ValueError, RuntimeError) as exc:
+                        st.error("Could not load results: {}".format(exc))
+            st.markdown("#### Search directly on shopping websites")
+            for retailer_name, retailer_url, _category in retailer_links(mobile_active_query):
+                st.link_button(retailer_name + " ↗", retailer_url, use_container_width=True)
+        else:
+            st.caption("Enter a product name above to compare current offers.")
 
-with left_col:
-    st.subheader("Search and compare prices")
-    with st.form("product_search_form"):
-        query = st.text_input(
-            "What are you looking for?",
-            placeholder="Phones, clothes, groceries...",
-            key="pricewise_query",
-        )
-        search_clicked = st.form_submit_button("Search prices", type="primary", use_container_width=True)
-
-    if search_clicked:
-        st.session_state.pricewise_search_submitted = True
-        st.session_state.selected_category = ""
-        st.session_state.pricewise_active_query = query.strip()
-
-    st.divider()
-    st.markdown("#### You might find what you’re looking for here")
-    st.caption("Choose a category to explore.")
-
-    with st.container(key="featured_category_grid"):
-        category_columns = st.columns(2)
-        for index, (category_name, category_query, image_url) in enumerate(featured_categories):
-            with category_columns[index % 2]:
+    with mobile_browse:
+        st.subheader("Browse categories")
+        if st.session_state.selected_category:
+            selected_mobile = next((x for x in featured_categories if x[0] == st.session_state.selected_category), None)
+            if st.button("← All categories", key="mobile_back_categories"):
+                st.session_state.selected_category = ""
+                st.rerun()
+            if selected_mobile:
+                st.markdown("#### " + selected_mobile[0])
+                if api_key:
+                    with st.spinner("Finding products..."):
+                        try:
+                            mobile_category_items = fetch_shopping_results(selected_mobile[1], api_key, provider)
+                            if mobile_category_items:
+                                show_product_cards(mobile_category_items, "mobile_category")
+                            else:
+                                st.info("No products found right now.")
+                        except (requests.RequestException, ValueError, RuntimeError) as exc:
+                            st.error("Could not load this category: {}".format(exc))
+                else:
+                    st.warning("Add your shopping search API key in Streamlit Secrets to load products.")
+        else:
+            for mobile_category_name, _mobile_category_query, mobile_image in featured_categories:
                 with st.container(border=True):
-                    st.image(image_url, use_container_width=True)
-                    st.caption("**" + category_name + "**")
-                    if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
-                        st.session_state.selected_category = category_name
-                        st.session_state.pricewise_search_submitted = False
-                        st.rerun()
+                    mobile_category_col, mobile_action_col = st.columns([1, 1.4])
+                    with mobile_category_col:
+                        st.image(mobile_image, use_container_width=True)
+                    with mobile_action_col:
+                        st.markdown("**" + mobile_category_name + "**")
+                        if st.button("Explore →", key="mobile_category_" + re.sub(r"[^a-z0-9]+", "_", mobile_category_name.lower()), use_container_width=True):
+                            st.session_state.selected_category = mobile_category_name
+                            st.rerun()
 
-    st.divider()
-    st.markdown("#### Custom product")
-    st.caption("Can't find it in a category? Search for any product by name.")
-    with st.form("custom_product_form"):
-        custom_query = st.text_input("Enter a custom product", placeholder="e.g. Samsung Galaxy S26, school bag...")
-        custom_clicked = st.form_submit_button("Find this product", use_container_width=True)
-    if custom_clicked and custom_query.strip():
-        st.session_state.pricewise_active_query = custom_query.strip()
-        st.session_state.pricewise_search_submitted = True
-        st.session_state.selected_category = ""
-        st.rerun()
+    with mobile_discover:
+        st.subheader("Discover product ideas")
+        st.caption("Choose a category to see current shopping offers.")
+        for mobile_discover_name, mobile_discover_query, _mobile_discover_image in featured_categories:
+            if st.button(mobile_discover_name + " · Explore ideas", key="mobile_discover_" + re.sub(r"[^a-z0-9]+", "_", mobile_discover_name.lower()), use_container_width=True):
+                st.session_state.pricewise_active_query = mobile_discover_query
+                st.session_state.pricewise_search_submitted = True
+                st.session_state.selected_category = ""
+                st.rerun()
 
-    with st.expander("🛒 My cart (" + str(len(st.session_state.cart)) + ")"):
+    with mobile_cart:
+        st.subheader("My cart (" + str(len(st.session_state.cart)) + ")")
         if st.session_state.cart:
-            for cart_index, cart_item in enumerate(st.session_state.cart):
-                st.markdown("**" + cart_item["title"] + "**")
-                st.caption(cart_item["store"] + " · " + cart_item.get("seller", "Seller details unavailable") + " · " + cart_item["display_price"])
-                if cart_item.get("url"):
-                    st.link_button("View seller ↗", cart_item["url"], key="cart_view_" + str(cart_index))
-                if st.button("Remove", key="cart_remove_" + str(cart_index)):
-                    st.session_state.cart.pop(cart_index)
-                    st.rerun()
-            if st.button("Clear cart", key="clear_pricewise_cart"):
+            for mobile_cart_index, mobile_cart_item in enumerate(st.session_state.cart):
+                with st.container(border=True):
+                    st.markdown("**" + mobile_cart_item["title"] + "**")
+                    st.caption(mobile_cart_item["store"] + " · " + mobile_cart_item.get("display_price", ""))
+                    if mobile_cart_item.get("url"):
+                        st.link_button("View seller ↗", mobile_cart_item["url"], key="mobile_cart_view_" + str(mobile_cart_index), use_container_width=True)
+                    if st.button("Remove", key="mobile_cart_remove_" + str(mobile_cart_index), use_container_width=True):
+                        st.session_state.cart.pop(mobile_cart_index)
+                        st.rerun()
+            if st.button("Clear cart", key="mobile_clear_cart", use_container_width=True):
                 st.session_state.cart = []
                 st.rerun()
         else:
-            st.caption("Your cart is empty. Add products from the results.")
+            st.caption("Your cart is empty. Add products from search results.")
 
-with right_col:
-    if st.session_state.selected_category:
-        selected = next((item for item in featured_categories if item[0] == st.session_state.selected_category), None)
-        if selected:
-            if st.button("← All categories", key="back_to_categories"):
-                st.session_state.selected_category = ""
-                st.rerun()
-            st.subheader(selected[0] + " products")
-            if not api_key:
-                st.warning("Live products need your SearchApi or SerpApi key in Streamlit Secrets. You can still use the search box to open retailer search links.")
+
+with st.container(key="desktop_layout"):
+    left_col, right_col = st.columns([1, 1.65], gap="large")
+    
+    with left_col:
+        st.subheader("Search and compare prices")
+        with st.form("product_search_form"):
+            query = st.text_input(
+                "What are you looking for?",
+                placeholder="Phones, clothes, groceries...",
+                key="pricewise_query",
+            )
+            search_clicked = st.form_submit_button("Search prices", type="primary", use_container_width=True)
+    
+        if search_clicked:
+            st.session_state.pricewise_search_submitted = True
+            st.session_state.selected_category = ""
+            st.session_state.pricewise_active_query = query.strip()
+    
+        st.divider()
+        st.markdown("#### You might find what you’re looking for here")
+        st.caption("Choose a category to explore.")
+    
+        with st.container(key="featured_category_grid"):
+            category_columns = st.columns(2)
+            for index, (category_name, category_query, image_url) in enumerate(featured_categories):
+                with category_columns[index % 2]:
+                    with st.container(border=True):
+                        st.image(image_url, use_container_width=True)
+                        st.caption("**" + category_name + "**")
+                        if st.button("Explore →", key="open_category_" + str(index), use_container_width=True):
+                            st.session_state.selected_category = category_name
+                            st.session_state.pricewise_search_submitted = False
+                            st.rerun()
+    
+        st.divider()
+        st.markdown("#### Custom product")
+        st.caption("Can't find it in a category? Search for any product by name.")
+        with st.form("custom_product_form"):
+            custom_query = st.text_input("Enter a custom product", placeholder="e.g. Samsung Galaxy S26, school bag...")
+            custom_clicked = st.form_submit_button("Find this product", use_container_width=True)
+        if custom_clicked and custom_query.strip():
+            st.session_state.pricewise_active_query = custom_query.strip()
+            st.session_state.pricewise_search_submitted = True
+            st.session_state.selected_category = ""
+            st.rerun()
+    
+        with st.expander("🛒 My cart (" + str(len(st.session_state.cart)) + ")"):
+            if st.session_state.cart:
+                for cart_index, cart_item in enumerate(st.session_state.cart):
+                    st.markdown("**" + cart_item["title"] + "**")
+                    st.caption(cart_item["store"] + " · " + cart_item.get("seller", "Seller details unavailable") + " · " + cart_item["display_price"])
+                    if cart_item.get("url"):
+                        st.link_button("View seller ↗", cart_item["url"], key="cart_view_" + str(cart_index))
+                    if st.button("Remove", key="cart_remove_" + str(cart_index)):
+                        st.session_state.cart.pop(cart_index)
+                        st.rerun()
+                if st.button("Clear cart", key="clear_pricewise_cart"):
+                    st.session_state.cart = []
+                    st.rerun()
             else:
-                with st.spinner("Finding products in " + selected[0].lower() + "..."):
-                    try:
-                        category_items = fetch_shopping_results(selected[1], api_key, provider)
-                        if category_items:
-                            st.caption("{} products found. Prices and availability may change.".format(len(category_items)))
-                            show_product_cards(category_items, "category_" + re.sub(r"[^a-z0-9]+", "_", selected[0].lower()))
-                        else:
-                            st.info("No products found in this category right now. Try again later.")
-                    except (requests.RequestException, ValueError, RuntimeError) as exc:
-                        st.error("Could not load this category right now: {}".format(exc))
-    elif st.session_state.pricewise_search_submitted and st.session_state.pricewise_active_query.strip():
-        active_query = st.session_state.pricewise_active_query.strip()
-        st.subheader("Results for: " + active_query)
-        if not api_key:
-            st.warning("Automatic combined prices need your SearchApi or SerpApi key in Streamlit Secrets. Retailer search links are available below.")
-        else:
-            with st.spinner("Searching shopping results..."):
-                try:
-                    results = fetch_shopping_results(active_query, api_key, provider)
-                    if results:
-                        priced = [item for item in results if item["price"] is not None]
-                        if priced:
-                            best = priced[0]
-                            st.markdown(
-                                '<div style="background: ' + success_bg + '; color: ' + success_text + '; border: 2px solid ' + success_border + '; border-radius: 12px; padding: 14px 16px; font-weight: 700; line-height: 1.5;">'
-                                + 'Lowest returned price: ₹{:,.2f} at {}. Verify shipping, stock and final checkout price.'.format(best["price"], html.escape(str(best["store"])))
-                                + '</div>',
-                                unsafe_allow_html=True,
-                            )
-                        show_product_cards(results, "search")
-                        if is_electronics_query(active_query) and priced:
-                            st.markdown("### ✨ Smart alternatives")
-                            st.caption("PriceWise looks for other electronics at or below the lowest listed price, then prioritises products with stronger shopping-provider ratings. Ratings are not a substitute for checking technical specifications.")
-                            baseline_rating_values = [
-                                numeric_value(item.get("rating")) for item in results
-                                if numeric_value(item.get("rating")) is not None
-                            ]
-                            baseline_rating = max(baseline_rating_values) if baseline_rating_values else None
-                            original_titles = [item.get("title", "") for item in results]
-                            with st.spinner("Looking for better-rated alternatives in your budget..."):
-                                alternatives = fetch_smart_alternatives(
-                                    active_query,
-                                    api_key,
-                                    provider,
-                                    best["price"],
-                                    baseline_rating,
-                                    original_titles,
-                                )
-                            if alternatives:
-                                if baseline_rating is None:
-                                    st.info("The searched listings did not include usable ratings, so these are lower-priced alternatives with available ratings—not confirmed better-rated choices.")
-                                else:
-                                    st.caption("Alternatives are at or below ₹{:,.2f} and have a higher provider-supplied rating than the searched listings.".format(best["price"]))
-                                show_product_cards(alternatives, "smart_alternatives")
-                                for alternative in alternatives:
-                                    rating = numeric_value(alternative.get("rating"))
-                                    reviews = numeric_value(alternative.get("reviews"))
-                                    if rating is not None:
-                                        review_label = "{:,.0f} reviews".format(reviews) if reviews is not None else "review count unavailable"
-                                        st.caption("{} · Rating: {:.1f}/5 · {}".format(alternative.get("title", "Alternative"), rating, review_label))
+                st.caption("Your cart is empty. Add products from the results.")
+    
+    with right_col:
+        if st.session_state.selected_category:
+            selected = next((item for item in featured_categories if item[0] == st.session_state.selected_category), None)
+            if selected:
+                if st.button("← All categories", key="back_to_categories"):
+                    st.session_state.selected_category = ""
+                    st.rerun()
+                st.subheader(selected[0] + " products")
+                if not api_key:
+                    st.warning("Live products need your SearchApi or SerpApi key in Streamlit Secrets. You can still use the search box to open retailer search links.")
+                else:
+                    with st.spinner("Finding products in " + selected[0].lower() + "..."):
+                        try:
+                            category_items = fetch_shopping_results(selected[1], api_key, provider)
+                            if category_items:
+                                st.caption("{} products found. Prices and availability may change.".format(len(category_items)))
+                                show_product_cards(category_items, "category_" + re.sub(r"[^a-z0-9]+", "_", selected[0].lower()))
                             else:
-                                st.info("No suitable lower/equal-priced alternative with a usable rating was found in the current shopping results. This does not mean no alternatives exist.")
-                    else:
-                        st.info("The shopping provider returned no listings that PriceWise could match to a supported store and product link. Try a shorter product name, or use the retailer search links below.")
-                except requests.RequestException as exc:
-                    st.error("Shopping provider request failed: {}".format(exc))
-                except (ValueError, RuntimeError) as exc:
-                    st.error("Shopping search failed: {}".format(exc))
+                                st.info("No products found in this category right now. Try again later.")
+                        except (requests.RequestException, ValueError, RuntimeError) as exc:
+                            st.error("Could not load this category right now: {}".format(exc))
+        elif st.session_state.pricewise_search_submitted and st.session_state.pricewise_active_query.strip():
+            active_query = st.session_state.pricewise_active_query.strip()
+            st.subheader("Results for: " + active_query)
+            if not api_key:
+                st.warning("Automatic combined prices need your SearchApi or SerpApi key in Streamlit Secrets. Retailer search links are available below.")
+            else:
+                with st.spinner("Searching shopping results..."):
+                    try:
+                        results = fetch_shopping_results(active_query, api_key, provider)
+                        if results:
+                            priced = [item for item in results if item["price"] is not None]
+                            if priced:
+                                best = priced[0]
+                                st.markdown(
+                                    '<div style="background: ' + success_bg + '; color: ' + success_text + '; border: 2px solid ' + success_border + '; border-radius: 12px; padding: 14px 16px; font-weight: 700; line-height: 1.5;">'
+                                    + 'Lowest returned price: ₹{:,.2f} at {}. Verify shipping, stock and final checkout price.'.format(best["price"], html.escape(str(best["store"])))
+                                    + '</div>',
+                                    unsafe_allow_html=True,
+                                )
+                            show_product_cards(results, "search")
+                            if is_electronics_query(active_query) and priced:
+                                st.markdown("### ✨ Smart alternatives")
+                                st.caption("PriceWise looks for other electronics at or below the lowest listed price, then prioritises products with stronger shopping-provider ratings. Ratings are not a substitute for checking technical specifications.")
+                                baseline_rating_values = [
+                                    numeric_value(item.get("rating")) for item in results
+                                    if numeric_value(item.get("rating")) is not None
+                                ]
+                                baseline_rating = max(baseline_rating_values) if baseline_rating_values else None
+                                original_titles = [item.get("title", "") for item in results]
+                                with st.spinner("Looking for better-rated alternatives in your budget..."):
+                                    alternatives = fetch_smart_alternatives(
+                                        active_query,
+                                        api_key,
+                                        provider,
+                                        best["price"],
+                                        baseline_rating,
+                                        original_titles,
+                                    )
+                                if alternatives:
+                                    if baseline_rating is None:
+                                        st.info("The searched listings did not include usable ratings, so these are lower-priced alternatives with available ratings—not confirmed better-rated choices.")
+                                    else:
+                                        st.caption("Alternatives are at or below ₹{:,.2f} and have a higher provider-supplied rating than the searched listings.".format(best["price"]))
+                                    show_product_cards(alternatives, "smart_alternatives")
+                                    for alternative in alternatives:
+                                        rating = numeric_value(alternative.get("rating"))
+                                        reviews = numeric_value(alternative.get("reviews"))
+                                        if rating is not None:
+                                            review_label = "{:,.0f} reviews".format(reviews) if reviews is not None else "review count unavailable"
+                                            st.caption("{} · Rating: {:.1f}/5 · {}".format(alternative.get("title", "Alternative"), rating, review_label))
+                                else:
+                                    st.info("No suitable lower/equal-priced alternative with a usable rating was found in the current shopping results. This does not mean no alternatives exist.")
+                        else:
+                            st.info("The shopping provider returned no listings that PriceWise could match to a supported store and product link. Try a shorter product name, or use the retailer search links below.")
+                    except requests.RequestException as exc:
+                        st.error("Shopping provider request failed: {}".format(exc))
+                    except (ValueError, RuntimeError) as exc:
+                        st.error("Shopping search failed: {}".format(exc))
+    
+            st.markdown("#### Search this product on shopping websites")
+            links = retailer_links(active_query)
+            retailer_categories = {}
+            for name, url, category in links:
+                retailer_categories.setdefault(category, []).append((name, url))
+            if retailer_categories:
+                tabs = st.tabs(list(retailer_categories.keys()))
+                for tab, (_, retailer_items) in zip(tabs, retailer_categories.items()):
+                    with tab:
+                        columns = st.columns(3)
+                        for index, (name, url) in enumerate(retailer_items):
+                            with columns[index % 3]:
+                                st.link_button(name + " ↗", url, use_container_width=True)
+            st.caption("Results are limited to recognised shopping platforms. Individual seller details are shown when the provider supplies them; otherwise they are marked unavailable. PriceWise does not claim a seller is verified unless the marketplace provides reliable verification data. Check seller details and return terms on the marketplace before buying.")
+        else:
+            st.subheader("Explore PriceWise")
+            st.write("Search for a product on the left, or choose a category to see available products here.")
+            st.markdown("#### A few things you can discover")
+            st.caption("Explore 100 popular product ideas. Select any item to search current shopping offers.")
+            discovery_groups = {
+                "Electronics": [
+                    "Apple iPhone 16", "Samsung Galaxy S25", "OnePlus 13", "Google Pixel 9", "iPad 10th Gen",
+                    "Samsung Galaxy Tab S10", "Sony WH-1000XM5", "boAt Airdopes 141", "JBL Flip 6 Speaker", "Apple Watch Series 10",
+                ],
+                "Computers & accessories": [
+                    "HP Pavilion Laptop", "Dell Inspiron 15", "Lenovo IdeaPad Slim 5", "MacBook Air M3", "ASUS TUF Gaming Laptop",
+                    "Logitech Wireless Mouse", "Mechanical Gaming Keyboard", "Samsung  monitor", "Portable SSD 1TB", "USB-C Fast Charger",
+                ],
+                "Clothing & fashion": [
+                    "Men's Casual T-Shirt", "Women's Kurti", "Men's Slim Fit Jeans", "Women's Denim Jeans", "Men's Running Jacket",
+                    "Women's Summer Dress", "Cotton Saree", "Men's Formal Shirt", "Hoodie for Men", "Women's Leggings",
+                ],
+                "Shoes & accessories": [
+                    "Nike Running Shoes", "Adidas Sneakers", "Puma Sports Shoes", "Men's Formal Shoes", "Women's Sandals",
+                    "Casual Backpack", "Laptop Backpack", "Leather Wallet", "Sunglasses", "Smart Watch Strap",
+                ],
+                "Food & groceries": [
+                    "Basmati Rice 5kg", "Aashirvaad Atta 5kg", "Fortune Sunflower Oil 1L", "Tata Salt 1kg", "Amul Butter 500g",
+                    "Almonds 500g", "Cashew Nuts 500g", "Green Tea Bags", "Peanut Butter 1kg", "Protein Oats 1kg",
+                ],
+                "Home & kitchen": [
+                    "Prestige Pressure Cooker", "Philips Air Fryer", "Mixer Grinder 750W", "Electric Kettle", "Non-stick Cookware Set",
+                    "Bedsheet Double Bed", "Memory Foam Pillow", "LED Desk Lamp", "Water Purifier", "Robot Vacuum Cleaner",
+                ],
+                "Beauty & personal care": [
+                    "Sunscreen SPF 50", "Face Moisturizer", "Vitamin C Face Serum", "Shampoo  sachet pack", "Hair Dryer",
+                    "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
+                ],
+                "Sports & fitness": [
+                    "Yonex Badminton Racket", "Cricket Bat", "Football Size 5", "Cosco Basketball", "Yoga Mat",
+                    "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet", "Skipping Rope",
+                ],
+                "Books & stationery": [
+                    "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
+                    "Scientific Calculator", "School Backpack", "Drawing Colour Pencils", "Sticky Notes Pack", "Desk Organizer",
+                ],
+                "Toys & baby": [
+                    "LEGO Building Set", "Remote Control Car", "Board Games for Family", "Soft Toy Teddy Bear", "Baby Diaper Pack",
+                    "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
+                ],
+            }
+            discovery_images = {
+                "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
+                "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
+                "Clothing & fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
+                "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
+                "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
+                "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
+                "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
+                "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
+                "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
+                "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
+            }
+            discovery_columns = st.columns(2)
+            for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
+                with discovery_columns[group_index % 2]:
+                    with st.container(border=True):
+                        st.image(discovery_images[group_name], use_container_width=True)
+                        st.markdown("**" + group_name + "**")
+                        with st.expander(str(len(group_items)) + " product ideas", expanded=False):
+                            for item_index, product_idea in enumerate(group_items):
+                                if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
+                                    st.session_state.pricewise_active_query = product_idea
+                                    st.session_state.pricewise_search_submitted = True
+                                    st.session_state.selected_category = ""
+                                    st.rerun()
+            st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
 
-        st.markdown("#### Search this product on shopping websites")
-        links = retailer_links(active_query)
-        retailer_categories = {}
-        for name, url, category in links:
-            retailer_categories.setdefault(category, []).append((name, url))
-        if retailer_categories:
-            tabs = st.tabs(list(retailer_categories.keys()))
-            for tab, (_, retailer_items) in zip(tabs, retailer_categories.items()):
-                with tab:
-                    columns = st.columns(3)
-                    for index, (name, url) in enumerate(retailer_items):
-                        with columns[index % 3]:
-                            st.link_button(name + " ↗", url, use_container_width=True)
-        st.caption("Results are limited to recognised shopping platforms. Individual seller details are shown when the provider supplies them; otherwise they are marked unavailable. PriceWise does not claim a seller is verified unless the marketplace provides reliable verification data. Check seller details and return terms on the marketplace before buying.")
-    else:
-        st.subheader("Explore PriceWise")
-        st.write("Search for a product on the left, or choose a category to see available products here.")
-        st.markdown("#### A few things you can discover")
-        st.caption("Explore 100 popular product ideas. Select any item to search current shopping offers.")
-        discovery_groups = {
-            "Electronics": [
-                "Apple iPhone 16", "Samsung Galaxy S25", "OnePlus 13", "Google Pixel 9", "iPad 10th Gen",
-                "Samsung Galaxy Tab S10", "Sony WH-1000XM5", "boAt Airdopes 141", "JBL Flip 6 Speaker", "Apple Watch Series 10",
-            ],
-            "Computers & accessories": [
-                "HP Pavilion Laptop", "Dell Inspiron 15", "Lenovo IdeaPad Slim 5", "MacBook Air M3", "ASUS TUF Gaming Laptop",
-                "Logitech Wireless Mouse", "Mechanical Gaming Keyboard", "Samsung  monitor", "Portable SSD 1TB", "USB-C Fast Charger",
-            ],
-            "Clothing & fashion": [
-                "Men's Casual T-Shirt", "Women's Kurti", "Men's Slim Fit Jeans", "Women's Denim Jeans", "Men's Running Jacket",
-                "Women's Summer Dress", "Cotton Saree", "Men's Formal Shirt", "Hoodie for Men", "Women's Leggings",
-            ],
-            "Shoes & accessories": [
-                "Nike Running Shoes", "Adidas Sneakers", "Puma Sports Shoes", "Men's Formal Shoes", "Women's Sandals",
-                "Casual Backpack", "Laptop Backpack", "Leather Wallet", "Sunglasses", "Smart Watch Strap",
-            ],
-            "Food & groceries": [
-                "Basmati Rice 5kg", "Aashirvaad Atta 5kg", "Fortune Sunflower Oil 1L", "Tata Salt 1kg", "Amul Butter 500g",
-                "Almonds 500g", "Cashew Nuts 500g", "Green Tea Bags", "Peanut Butter 1kg", "Protein Oats 1kg",
-            ],
-            "Home & kitchen": [
-                "Prestige Pressure Cooker", "Philips Air Fryer", "Mixer Grinder 750W", "Electric Kettle", "Non-stick Cookware Set",
-                "Bedsheet Double Bed", "Memory Foam Pillow", "LED Desk Lamp", "Water Purifier", "Robot Vacuum Cleaner",
-            ],
-            "Beauty & personal care": [
-                "Sunscreen SPF 50", "Face Moisturizer", "Vitamin C Face Serum", "Shampoo  sachet pack", "Hair Dryer",
-                "Electric Trimmer", "Beard Grooming Kit", "Body Lotion", "Perfume for Men", "Makeup Kit",
-            ],
-            "Sports & fitness": [
-                "Yonex Badminton Racket", "Cricket Bat", "Football Size 5", "Cosco Basketball", "Yoga Mat",
-                "Adjustable Dumbbells", "Resistance Bands Set", "Treadmill for Home", "Cycling Helmet", "Skipping Rope",
-            ],
-            "Books & stationery": [
-                "NCERT Class 10 Science", "Competitive Exam Books", "Oxford English Dictionary", "A4 Notebook Pack", "Gel Pen Set",
-                "Scientific Calculator", "School Backpack", "Drawing Colour Pencils", "Sticky Notes Pack", "Desk Organizer",
-            ],
-            "Toys & baby": [
-                "LEGO Building Set", "Remote Control Car", "Board Games for Family", "Soft Toy Teddy Bear", "Baby Diaper Pack",
-                "Baby Wipes Pack", "Baby Feeding Bottle", "Educational Puzzle", "Kids' School Shoes", "Art and Craft Kit",
-            ],
-        }
-        discovery_images = {
-            "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
-            "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
-            "Clothing & fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
-            "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
-            "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
-            "Home & kitchen": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=900&auto=format&fit=crop",
-            "Beauty & personal care": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop",
-            "Sports & fitness": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop",
-            "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
-            "Toys & baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
-        }
-        discovery_columns = st.columns(2)
-        for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
-            with discovery_columns[group_index % 2]:
-                with st.container(border=True):
-                    st.image(discovery_images[group_name], use_container_width=True)
-                    st.markdown("**" + group_name + "**")
-                    with st.expander(str(len(group_items)) + " product ideas", expanded=False):
-                        for item_index, product_idea in enumerate(group_items):
-                            if st.button(product_idea, key="discover_" + str(len(group_name)) + "_" + str(item_index) + "_" + product_idea, use_container_width=True):
-                                st.session_state.pricewise_active_query = product_idea
-                                st.session_state.pricewise_search_submitted = True
-                                st.session_state.selected_category = ""
+                    st.session_state.selected_category = ""
                                 st.rerun()
         st.caption("These are product search suggestions, not preloaded stock or guaranteed prices. Select one to fetch current shopping results.");
 
