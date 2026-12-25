@@ -444,6 +444,11 @@ def fetch_multiple_shopping_pages(query, api_key, provider, page_count):
     """Fetch real provider pages and remove duplicate listings without weakening quality checks."""
     combined = []
     seen = set()
+    # SearchApi documents Google Shopping page pagination. SerpApi currently
+    # documents that Google Shopping offset pagination is ignored, so do not
+    # pretend that repeated SerpApi requests provide additional pages.
+    if provider != "searchapi":
+        page_count = 1
     for page_number in range(1, page_count + 1):
         try:
             page_items = fetch_shopping_results(query, api_key, provider, page=page_number)
@@ -576,7 +581,7 @@ with st.container(key="mobile_layout"):
                                 st.info("Lowest returned price: ₹{:,.2f} at {}. Check delivery and checkout price.".format(mobile_best["price"], mobile_best["store"]))
                             show_product_cards(mobile_results, "mobile_search")
                             st.caption("Showing real listings returned by the shopping provider. More pages may contain additional offers.")
-                            if st.session_state.pricewise_pages_loaded < 5:
+                            if provider == "searchapi" and st.session_state.pricewise_pages_loaded < 5:
                                 if st.button("Load more real offers", key="mobile_load_more_offers", use_container_width=True):
                                     st.session_state.pricewise_pages_loaded += 1
                                     st.rerun()
@@ -766,7 +771,7 @@ with st.container(key="desktop_layout"):
                                 )
                             show_product_cards(results, "search")
                             st.caption("Showing real listings returned by the shopping provider. More pages may contain additional offers.")
-                            if st.session_state.pricewise_pages_loaded < 5:
+                            if provider == "searchapi" and st.session_state.pricewise_pages_loaded < 5:
                                 if st.button("Load more real offers", key="desktop_load_more_offers", use_container_width=True):
                                     st.session_state.pricewise_pages_loaded += 1
                                     st.rerun()
