@@ -909,7 +909,7 @@ with st.container(key="desktop_layout"):
             discovery_images = {
                 "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
                 "Computers & accessories": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&auto=format&fit=crop",
-                "Men": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&auto=format&fit=crop",
+                "Men": "https://images.unsplash.com/photo-1617114919297-3c8ddb01f599?w=900&auto=format&fit=crop",
                 "Ladies": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop",
                 "Shoes & accessories": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop",
                 "Food & groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop",
