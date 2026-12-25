@@ -550,7 +550,6 @@ featured_categories = [
     ("Home & kitchen", "popular home kitchen appliances products India", "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=500&auto=format&fit=crop"),
     ("Beauty & personal care", "popular beauty skincare personal care products India", "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500&auto=format&fit=crop"),
     ("Toy for baby", "popular baby toys educational toys soft toys baby products India", "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=500&auto=format&fit=crop"),
-    ("Toy for child", "popular toys for children kids educational toys building blocks puzzles remote control toys India", "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=500&auto=format&fit=crop"),
 ]
 
 if "selected_category" not in st.session_state:
@@ -900,11 +899,6 @@ with st.container(key="desktop_layout"):
                     "Musical Crib Mobile", "Baby Teether Toys", "Sensory Play Mat", "Baby Bath Toys",
                     "Shape Sorter for Toddlers", "Push and Pull Learning Toy",
                 ],
-                "Toy for child": [
-                    "LEGO Building Set", "Remote Control Car", "Kids' Bicycle", "Board Games for Kids",
-                    "Jigsaw Puzzle", "Building Blocks Set", "Art and Craft Kit", "Educational Science Kit",
-                    "Kids' Football", "Doll House Playset", "Toy Train Set", "Kids' Musical Keyboard",
-                ],
             }
             discovery_images = {
                 "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop",
@@ -917,7 +911,6 @@ with st.container(key="desktop_layout"):
                 "Sports": "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=900&auto=format&fit=crop",
                 "Books & stationery": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900&auto=format&fit=crop",
                 "Toy for baby": "https://images.unsplash.com/photo-1599629954294-14df9ec8c1b4?w=900&auto=format&fit=crop",
-                "Toy for child": "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=900&auto=format&fit=crop",
             }
             discovery_columns = st.columns(2)
             for group_index, (group_name, group_items) in enumerate(discovery_groups.items()):
