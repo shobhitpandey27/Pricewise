@@ -543,7 +543,7 @@ featured_categories = [
     ("Clothing", "trending men's women's clothing fashion India", "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500&auto=format&fit=crop"),
     ("Food & groceries", "popular grocery food staples fruits vegetables India", "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop"),
     ("Electronics", "popular electronics gadgets India", "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=500&auto=format&fit=crop"),
-    ("Sports", "popular sports fitness equipment India", "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=500&auto=format&fit=crop"),
+    ("Sports", "popular sports fitness equipment India", "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=500&auto=format&fit=crop"),
     ("Mobile phones", "popular smartphones mobile phones India", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500&auto=format&fit=crop"),
     ("Computers", "popular laptops computers accessories India", "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&auto=format&fit=crop"),
     ("Shoes & accessories", "popular shoes bags accessories India", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop"),
